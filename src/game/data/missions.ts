@@ -60,7 +60,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm7', name: 'Sand in Your Boots', biome: 'desert', seed: 77, w: 40, h: 28, squad: 4, start: [4, 14], scatter: 0.14,
-    areas: [{ kind: 'road', pts: [[2, 14], [20, 15], [38, 12]], width: 2 }, { kind: 'floor', x: 28, y: 8, w: 8, h: 8 }],
+    areas: [{ kind: 'road', pts: [[2, 14], [20, 15], [38, 12]], width: 2 }, { kind: 'floor', x: 28, y: 8, w: 8, h: 8 }, { kind: 'lake', x: 21, y: 1, w: 7, h: 6 }],
     props: [{ type: 'bunker', x: 33, y: 8 }, { type: 'sandbag', x: 27, y: 9, n: 3, dx: 0, dy: 2 }, { type: 'barracks', x: 29, y: 4 }, { type: 'barrel', x: 30, y: 14 }, { type: 'barrel', x: 31, y: 15 }, { type: 'fuel', x: 34, y: 18, tag: 'fuel' }, { type: 'crate', x: 18, y: 12 }, { type: 'rock', x: 14, y: 11, n: 2 }, { type: 'rock', x: 15, y: 18, n: 2 }],
     enemies: [{ type: 'infantry', x: 16, y: 14, n: 2 }, { type: 'infantry', x: 25, y: 13, n: 3 }, { type: 'gun', x: 28, y: 12 }, { type: 'infantry', x: 31, y: 11, n: 2 }, { type: 'sniper', x: 36, y: 6 }, { type: 'infantry', x: 18, y: 7, n: 2 }, { type: 'grenadier', x: 33, y: 13 }, { type: 'infantry', x: 20, y: 22, n: 2, patrol: [[20, 22], [34, 22]] }, { type: 'infantry', x: 38, y: 12, n: 4, counter: 4 }, { type: 'infantry', x: 31, y: 26, n: 3, counter: 18 }],
     pickups: [{ type: 'ammo', x: 12, y: 6 }, { type: 'medkit', x: 22, y: 8 }, { type: 'gl', x: 12, y: 22 }],
@@ -71,7 +71,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm8', name: 'Boom Business', biome: 'desert', seed: 88, w: 42, h: 28, squad: 4, start: [4, 24], scatter: 0.14,
-    areas: [{ kind: 'road', pts: [[2, 24], [12, 14], [24, 13], [40, 13]], width: 2 }, { kind: 'floor', x: 26, y: 5, w: 11, h: 7 }],
+    areas: [{ kind: 'road', pts: [[2, 24], [12, 14], [24, 13], [40, 13]], width: 2 }, { kind: 'floor', x: 26, y: 5, w: 11, h: 7 }, { kind: 'lake', x: 16, y: 2, w: 6, h: 6 }],
     props: [{ type: 'fuel', x: 27, y: 6, tag: 'fuel' }, { type: 'fuel', x: 31, y: 6, tag: 'fuel' }, { type: 'fuel', x: 35, y: 6, tag: 'fuel' }, { type: 'barrel', x: 30, y: 9, n: 3, dx: 2 }, { type: 'wall', x: 25, y: 4, n: 6, dx: 0, dy: 1 }, { type: 'tower', x: 24, y: 15, guard: true }, { type: 'tower', x: 38, y: 10, guard: true }, { type: 'sandbag', x: 20, y: 11, n: 2 }, { type: 'bunker', x: 33, y: 17 }],
     enemies: [{ type: 'infantry', x: 13, y: 17, n: 2 }, { type: 'infantry', x: 22, y: 12, n: 2 }, { type: 'gunner', x: 29, y: 10 }, { type: 'rocketeer', x: 33, y: 10 }, { type: 'infantry', x: 35, y: 15, n: 3 }, { type: 'jeep', x: 30, y: 13, patrol: [[38, 13], [16, 14]] }],
     pickups: [{ type: 'rocket', x: 14, y: 8 }, { type: 'medkit', x: 20, y: 18 }, { type: 'ammo', x: 28, y: 22 }],
@@ -80,7 +80,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm9', name: 'Tank You Very Much', biome: 'desert', seed: 99, w: 42, h: 30, squad: 4, start: [4, 15], scatter: 0.16,
-    areas: [{ kind: 'road', pts: [[2, 15], [16, 10], [30, 18], [40, 15]], width: 2 }],
+    areas: [{ kind: 'road', pts: [[2, 15], [16, 10], [30, 18], [40, 15]], width: 2 }, { kind: 'lake', x: 12, y: 1, w: 8, h: 6 }],
     props: [{ type: 'rock', x: 12, y: 13, n: 2 }, { type: 'rock', x: 18, y: 17, n: 3 }, { type: 'rock', x: 25, y: 10, n: 3 }, { type: 'wall', x: 30, y: 12, n: 4 }, { type: 'sandbag', x: 22, y: 14, n: 2 }, { type: 'barrel', x: 28, y: 20 }, { type: 'barrel', x: 29, y: 21 }, { type: 'hut', x: 34, y: 20 }],
     enemies: [{ type: 'tank', x: 38, y: 15, tag: 'tank', at: 60 }, { type: 'infantry', x: 18, y: 22, n: 2 }, { type: 'infantry', x: 15, y: 11, n: 2 }, { type: 'infantry', x: 24, y: 17, n: 3 }, { type: 'infantry', x: 34, y: 15, n: 2 }, { type: 'officer', x: 37, y: 14 }, { type: 'grenadier', x: 27, y: 7 }],
     pickups: [{ type: 'rocket', x: 10, y: 24 }, { type: 'rocket', x: 22, y: 5 }, { type: 'mine', x: 9, y: 9 }, { type: 'medkit', x: 20, y: 22 }],
@@ -116,7 +116,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm13', name: 'Unhappy Farmers', biome: 'country', seed: 143, w: 42, h: 30, squad: 4, start: [4, 26], scatter: 0.14,
-    areas: [{ kind: 'field', x: 8, y: 6, w: 9, h: 8 }, { kind: 'field', x: 20, y: 19, w: 10, h: 7 }, { kind: 'road', pts: [[3, 26], [18, 16], [40, 14]], width: 2 }],
+    areas: [{ kind: 'field', x: 8, y: 6, w: 9, h: 8 }, { kind: 'field', x: 20, y: 19, w: 10, h: 7 }, { kind: 'road', pts: [[3, 26], [18, 16], [40, 14]], width: 2 }, { kind: 'lake', x: 33, y: 19, w: 7, h: 6 }],
     props: [{ type: 'barn', x: 30, y: 8 }, { type: 'house', x: 26, y: 6, tag: 'house' }, { type: 'hay', x: 22, y: 12, n: 3, dx: 2 }, { type: 'hay', x: 21, y: 21, n: 3, dx: 3 }, { type: 'fence', x: 7, y: 5, n: 11 }, { type: 'fence', x: 19, y: 18, n: 5 }, { type: 'fence', x: 26, y: 18, n: 5 }, { type: 'barrel', x: 34, y: 10 }, { type: 'barricade', x: 24, y: 15, n: 2, dx: 0, dy: 1 }],
     enemies: [{ type: 'infantry', x: 15, y: 15, n: 2 }, { type: 'infantry', x: 24, y: 22, n: 2 }, { type: 'gunner', x: 26, y: 14 }, { type: 'infantry', x: 29, y: 12, n: 3 }, { type: 'grenadier', x: 35, y: 12 }, { type: 'infantry', x: 12, y: 9, n: 2, patrol: [[12, 9], [20, 8]] }, { type: 'jeep', x: 36, y: 16, patrol: [[37, 15], [18, 16]] }, { type: 'infantry', x: 40, y: 14, n: 4, counter: 4 }, { type: 'infantry', x: 30, y: 28, n: 4, counter: 20 }],
     pickups: [{ type: 'ammo', x: 10, y: 18 }, { type: 'medkit', x: 32, y: 24 }, { type: 'weapon:lmg', x: 6, y: 12 }],
@@ -125,7 +125,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm14', name: 'Urban Renewal', biome: 'urban', seed: 154, w: 40, h: 30, squad: 4, start: [3, 15], scatter: 0.08,
-    areas: [{ kind: 'road', pts: [[0, 15], [40, 15]], width: 3 }, { kind: 'road', pts: [[13, 0], [13, 30]], width: 3 }, { kind: 'road', pts: [[27, 0], [27, 30]], width: 3 }],
+    areas: [{ kind: 'road', pts: [[0, 15], [40, 15]], width: 3 }, { kind: 'road', pts: [[13, 0], [13, 30]], width: 3 }, { kind: 'road', pts: [[27, 0], [27, 30]], width: 3 }, { kind: 'lake', x: 31, y: 1, w: 6, h: 5 }],
     props: [{ type: 'block', x: 6, y: 7 }, { type: 'house', x: 6, y: 20 }, { type: 'block', x: 17, y: 9 }, { type: 'house', x: 21, y: 4 }, { type: 'block', x: 18, y: 20 }, { type: 'house', x: 31, y: 22 }, { type: 'block', x: 32, y: 8 }, { type: 'bunker', x: 22, y: 10, tag: 'pos' }, { type: 'bunker', x: 22, y: 19, tag: 'pos' }, { type: 'bunker', x: 35, y: 18, tag: 'pos' }, { type: 'wall', x: 16, y: 18, n: 5 }, { type: 'barricade', x: 17, y: 14, n: 3, dx: 0, dy: 1 }, { type: 'car', x: 10, y: 13 }, { type: 'car', x: 29, y: 16 }, { type: 'barrel', x: 24, y: 12 }],
     enemies: [{ type: 'infantry', x: 13, y: 8, n: 2 }, { type: 'infantry', x: 19, y: 15, n: 2 }, { type: 'gun', x: 24, y: 16 }, { type: 'sniper', x: 28, y: 4 }, { type: 'infantry', x: 25, y: 22, n: 3 }, { type: 'rocketeer', x: 30, y: 13 }, { type: 'infantry', x: 36, y: 15, n: 3 }, { type: 'infantry', x: 13, y: 25, n: 2, patrol: [[13, 25], [26, 26]] }],
     pickups: [{ type: 'rocket', x: 15, y: 4 }, { type: 'rocket', x: 15, y: 26 }, { type: 'medkit', x: 28, y: 20 }, { type: 'ammo', x: 26, y: 8 }],
@@ -154,7 +154,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm17', name: 'Big Trouble', biome: 'base', seed: 187, w: 44, h: 30, squad: 5, start: [4, 25], scatter: 0.1,
-    areas: [{ kind: 'floor', x: 22, y: 4, w: 18, h: 12 }, { kind: 'road', pts: [[2, 25], [20, 20], [42, 20]], width: 2 }, { kind: 'road', pts: [[14, 0], [14, 22]], width: 2 }],
+    areas: [{ kind: 'floor', x: 22, y: 4, w: 18, h: 12 }, { kind: 'road', pts: [[2, 25], [20, 20], [42, 20]], width: 2 }, { kind: 'road', pts: [[14, 0], [14, 22]], width: 2 }, { kind: 'lake', x: 20, y: 23, w: 8, h: 6 }],
     props: [{ type: 'warehouse', x: 24, y: 5 }, { type: 'warehouse', x: 34, y: 5 }, { type: 'wall', x: 21, y: 8, n: 5, dx: 0, dy: 1 }, { type: 'tower', x: 21, y: 16, guard: true }, { type: 'bunker', x: 30, y: 14 }, { type: 'barrel', x: 29, y: 8 }, { type: 'barrel', x: 30, y: 9 }, { type: 'fuel', x: 37, y: 13 }, { type: 'rock', x: 12, y: 17, n: 2 }, { type: 'rock', x: 17, y: 12, n: 2 }, { type: 'sandbag', x: 24, y: 18, n: 3 }],
     enemies: [{ type: 'tank', x: 27, y: 11, tag: 'heavy', patrol: [[27, 11], [26, 20], [16, 20]] }, { type: 'tank', x: 36, y: 11, tag: 'heavy' }, { type: 'apc', x: 32, y: 19, tag: 'heavy', patrol: [[38, 20], [20, 20]] }, { type: 'infantry', x: 18, y: 19, n: 2 }, { type: 'rocketeer', x: 28, y: 17 }, { type: 'infantry', x: 33, y: 12, n: 3 }, { type: 'infantry', x: 25, y: 10, n: 2 }, { type: 'jeep', x: 14, y: 1, n: 1, tag: 'convoy', at: 25, patrol: [[14, 10], [14, 20], [28, 20], [41, 20]] }],
     pickups: [{ type: 'rocket', x: 8, y: 14 }, { type: 'rocket', x: 18, y: 26 }, { type: 'mine', x: 10, y: 21 }, { type: 'medkit', x: 30, y: 25 }, { type: 'medkit', x: 10, y: 6 }, { type: 'medkit', x: 18, y: 22 }],

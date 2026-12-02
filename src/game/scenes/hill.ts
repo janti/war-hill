@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { fallen, rankName } from '../campaign.ts';
 import { graveFrame, graveSlots, hillTop } from '../graves.ts';
+import { grade } from '../rendering/grade.ts';
 import { Rng } from '../sim/rng.ts';
 import { audio } from '../audio/audio.ts';
 import { app } from '../ui/app.ts';
@@ -41,7 +42,7 @@ export class HillScene extends Phaser.Scene {
     this.syncQueue(true);
     const fit = (): void => {
       const { width: w, height: h } = this.scale, z = Math.max(w / VW, h / VH);
-      this.cameras.main.setZoom(z).centerOn(VW / 2, VH - h / z / 2).setBackgroundColor('#7cc4ec');
+      this.cameras.main.setZoom(z).centerOn(VW / 2, VH - h / z / 2).setBackgroundColor('#4c6478');
     };
     fit();
     this.scale.on('resize', fit);
@@ -53,9 +54,9 @@ export class HillScene extends Phaser.Scene {
     const cv = document.createElement('canvas');
     cv.width = VW; cv.height = VH;
     const g = cv.getContext('2d')!, r = new Rng(12), px = (x: number, y: number, c: string, w = 1, h = 1): void => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-    const sky = ['#62b4e8', '#74c0ec', '#8ccdf0', '#a8daf2', '#c6e6f0', '#e4eee0', '#f8ecc8'];
+    const sky = ['#5c7c9c', '#6888a4', '#7c98ac', '#98a8b0', '#b8b4ac', '#d4b898', '#e8b880'];
     for (let y = 0; y < 200; y++) for (let x = 0; x < VW; x++) { const v = Math.min(sky.length - 1, y / 24 + ((x + y) % 2) * 0.35 + ((x * 3 + y * 5) % 4) * 0.08); px(x, y, sky[Math.floor(v)]!); }
-    g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(420, 40, 17, 0, 7); g.fill(); g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(418, 38, 13, 0, 7); g.fill();
+    g.fillStyle = '#f4c888'; g.beginPath(); g.arc(420, 40, 17, 0, 7); g.fill(); g.fillStyle = '#fce0a8'; g.beginPath(); g.arc(418, 38, 13, 0, 7); g.fill();
     for (let x = 0; x < VW; x++) {
       const a = 118 + Math.sin(x / 38) * 12 + Math.sin(x / 13) * 3, b = 140 + Math.sin(x / 55 + 2) * 14;
       px(x, a, '#8cb8b4', 1, 150); px(x, b, '#6ca47c', 1, 130);
@@ -67,6 +68,9 @@ export class HillScene extends Phaser.Scene {
       for (let y = 224 + Math.round(Math.sin(x / 17) * 1.5); y < VH; y++) { const n = r.next(); px(x, y, y < 228 ? '#a07c48' : n < 0.08 ? '#b48c58' : n > 0.93 ? '#dcb880' : '#cca46c'); }
     }
     for (let i = 0; i < 60; i++) px(r.int(0, VW), r.int(232, 268), r.chance(0.5) ? '#a88450' : '#e4c490', r.int(1, 4), 1);
+    const img = g.getImageData(0, 0, VW, VH), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const c = grade((d[i]! << 16) | (d[i + 1]! << 8) | d[i + 2]!); d[i] = c >> 16; d[i + 1] = (c >> 8) & 255; d[i + 2] = c & 255; }
+    g.putImageData(img, 0, 0);
     return cv;
   }
 

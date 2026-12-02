@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { RANKS } from '../src/game/data/ranks.ts';
 import { PROPS } from '../src/game/data/props.ts';
+import { grade } from '../src/game/rendering/grade.ts';
 import { Rng } from '../src/game/sim/rng.ts';
 
 type C = number; // 0xRRGGBB
@@ -274,6 +275,8 @@ for (let i = 0; i < 3; i++) { const p = new Px(96, 36), r = R(); const blobs = A
 for (let f = 0; f < 3; f++) { const p = new Px(34, 64); p.rect(2, 0, 3, 64, 0xd8d8d8).rect(4, 0, 1, 64, 0xa0a0a8).ell(3, 1, 2, 2, 0xf0d050); for (let x = 0; x < 27; x++) { const o = Math.round(Math.sin(x / 4 + f * 2.1) * 1.6); p.rect(6 + x, 4 + o, 1, 6, 0x4f86c6).rect(6 + x, 10 + o, 1, 5, 0xf4f0e0).rect(6 + x, 15 + o, 1, 6, 0x4f86c6); } add(`flag${f}`, p); }
 add('bird0', new Px(9, 5).line(0, 0, 4, 3, 0x384858).line(4, 3, 8, 0, 0x384858)); add('bird1', new Px(9, 5).line(0, 3, 4, 2, 0x384858).line(4, 2, 8, 3, 0x384858));
 add('dot', new Px(2, 2).rect(0, 0, 2, 2, 0xffffff));
+
+for (const [n, p] of sprites) if (/^(o_|x_|bigtree|flower|tuft|cloud|desk|sign|flag|deb_)/.test(n)) for (let i = 0; i < p.d.length; i++) if (p.d[i]! >= 0) p.d[i] = grade(p.d[i]!);
 
 // --- pack and write -----------------------------------------------------------------------------------------------
 const W = 1024, order = [...sprites].sort((a, b) => b[1].h - a[1].h);

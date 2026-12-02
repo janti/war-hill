@@ -31,6 +31,21 @@ export function footPass(m: GameMap, tx: number, ty: number, crush = false): boo
   }
   return m.terrain[i] !== T.WATER;
 }
+/** People can also swim; spawns and cover spots keep using footPass and stay dry. */
+export function swimPass(m: GameMap, tx: number, ty: number): boolean {
+  if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return false;
+  const pi = m.at[ty * m.w + tx]!;
+  return pi < 0 || m.props[pi]!.def.bridge || !m.props[pi]!.def.blocks;
+}
+/** 0 dry (bridges and ice too), 1 shallow, 2 deep. */
+export function waterDepth(m: GameMap, tx: number, ty: number): 0 | 1 | 2 {
+  if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return 0;
+  const i = ty * m.w + tx, t = m.terrain[i]!, pi = m.at[i]!;
+  if (pi >= 0 && m.props[pi]!.def.bridge) return 0;
+  return t === T.WATER ? 2 : t === T.SHALLOW ? 1 : 0;
+}
+/** Walking speed by depth; the path finder uses the inverse, so a nearby bridge wins over a swim. */
+export const WATER_SPEED = [1, 0.58, 0.32] as const;
 export const waterPass = (m: GameMap, tx: number, ty: number): boolean => tx >= 0 && ty >= 0 && tx < m.w && ty < m.h && m.terrain[ty * m.w + tx] === T.WATER;
 
 export function buildMap(d: MissionDef): GameMap {

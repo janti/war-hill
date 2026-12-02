@@ -54,6 +54,8 @@ function routeStep(w: World, u: Unit): void {
 function decide(w: World, u: Unit, t: Unit | null): void {
   const ai = u.ai!, d = u.def, range = WEAPONS[u.weapon]!.range * 0.9;
   if (d.fixed) { if (ai.state === 'ATTACK' && !t) { ai.state = 'ALERT'; ai.t = 5; } if (ai.state === 'ALERT' && ai.t <= 0) ai.state = 'IDLE'; return; }
+  // Nobody fights while swimming: get out first.
+  if (w.depth(u) === 2) { if (!u.path.length) w.go(u, ...w.freeSpot(u.x, u.y)); return; }
   switch (ai.state) {
     case 'IDLE':
       if (ai.t <= 0) {
@@ -113,7 +115,7 @@ function coverSpot(w: World, u: Unit, t: Unit): [number, number] {
 
 function shoot(w: World, u: Unit): void {
   const ai = u.ai!, d = u.def, t = w.unit(ai.target);
-  if (!t || !t.alive || t.inside || ai.notice < 1 || ai.state === 'RETREAT') { ai.burst = 0; return; }
+  if (!t || !t.alive || t.inside || w.depth(u) === 2 || ai.notice < 1 || ai.state === 'RETREAT') { ai.burst = 0; return; }
   const want = Math.atan2(t.y - u.y, t.x - u.x);
   let diff = want - u.aim;
   diff = Math.atan2(Math.sin(diff), Math.cos(diff));

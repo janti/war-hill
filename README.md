@@ -8,6 +8,8 @@ npm run dev      # http://localhost:5199
 npm run build    # static site in dist/, deploy anywhere
 ```
 
+Pale water is shallow: slow, but you can shoot. Dark water is deep: soldiers swim very slowly and cannot use any weapon. Bridges and boats are there for a reason.
+
 Recruit soldiers from the queue, keep them alive through 18 missions, bury the ones you could not. Death is permanent.
 
 | Input | Action |
@@ -23,8 +25,8 @@ Recruit soldiers from the queue, keep them alive through 18 missions, bury the o
 
 ## Windows version
 `npm run desktop:build` creates two files in `release/`:
-- `War-Hill-Setup-1.1.0.exe`: installer with shortcuts and uninstaller.
-- `War-Hill-Portable-1.1.0.exe`: one file, no installation. It unpacks itself first, so it starts more slowly.
+- `War-Hill-Setup-1.2.0.exe`: installer with shortcuts and uninstaller.
+- `War-Hill-Portable-1.2.0.exe`: one file, no installation. It unpacks itself first, so it starts more slowly.
 
 Neither needs a browser, Node or a network connection. Saves are in `%APPDATA%\War Hill`. F11 or Alt+Enter toggles full screen. The files are unsigned, so Windows SmartScreen may ask for confirmation on other computers. `npm run desktop` starts it without packaging.
 

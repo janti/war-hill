@@ -19,5 +19,6 @@ Levels: Not started, Implemented, Tested (automated), Verified (seen in the brow
 | Credits | Implemented |
 | Audio | Starts after input (Tested); not judged by ear |
 | Packaged Windows game: start, play, save, quit | Tested; installer built but not run |
+| Water: wading, swimming, no shooting in deep | Tested and Verified |
 | Performance | Measured, see STATE.md |
 | Mission length 3-8 min for people | Not verified |

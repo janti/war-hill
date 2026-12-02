@@ -6,7 +6,7 @@ import { RANKS } from '../../src/game/data/ranks.ts';
 import { PRIMARIES, SPECIALS, WEAPONS } from '../../src/game/data/weapons.ts';
 import { readFileSync } from 'node:fs';
 import { CROSS_TIERS, crossTier, graveFrame, graveSlots } from '../../src/game/graves.ts';
-import { footPass } from '../../src/game/sim/map.ts';
+import { footPass, waterDepth } from '../../src/game/sim/map.ts';
 import { TILE } from '../../src/game/sim/nav.ts';
 import { validateAll, validateMission } from '../../src/game/sim/validate.ts';
 import { World, type Unit } from '../../src/game/sim/world.ts';
@@ -71,12 +71,51 @@ describe('movement', () => {
     w.damageProp(w.propAtTile(10, 8)!, 999, 0);
     expect([footPass(w.map, 10, 8), w.reachable(18, 8), w.navVersion]).toEqual([true, true, v + 1]);
   });
-  it('turns a destroyed bridge into water and drowns who stood on it', () => {
+  it('turns a destroyed bridge into water: people swim, vehicles sink', () => {
     const w = world({ areas: [{ kind: 'river', pts: [[12, 0], [12, 16]], width: 2 }], props: [{ type: 'bridge', x: 9, y: 8, n: 6 }] });
-    const u = dummy(w, 'infantry', 11, 8);
+    const u = dummy(w, 'infantry', 11, 8), j = dummy(w, 'jeep', 11, 8);
     expect(footPass(w.map, 11, 8)).toBe(true);
     w.damageProp(w.propAtTile(11, 8)!, 999, 0);
-    expect([footPass(w.map, 11, 8), u.alive]).toEqual([false, false]);
+    expect([footPass(w.map, 11, 8), u.alive, w.depth(u), j.alive]).toEqual([false, true, 2, false]);
+  });
+});
+
+describe('water', () => {
+  const river = (props: MissionDef['props'] = []): World => world({ areas: [{ kind: 'river', pts: [[12, 0], [12, 16]], width: 4 }], props }, undefined, 'smg', 1);
+  const at = (w: World, depth: number): [number, number] => { for (let x = 0; x < 24; x++) if (waterDepth(w.map, x, 8) === depth) return [px(x), px(8)]; throw new Error('no such depth'); };
+  it('slows down wading and slows down swimming more', () => {
+    const w = river(), u = w.players()[0]!, v = [0, 1, 2].map((d) => { [u.x, u.y] = at(w, d); return w.speedOf(u); });
+    expect(v[1]!).toBeLessThan(v[0]! * 0.7);
+    expect(v[2]!).toBeLessThan(v[1]! * 0.7);
+  });
+  it('allows shooting in shallow water but nothing in deep water', () => {
+    for (const [depth, can] of [[1, true], [2, false]] as const) {
+      const w = river(), u = w.players()[0]!;
+      [u.x, u.y] = at(w, depth);
+      w.setFire([u.id], u.x - 200, u.y, true);
+      run(w, 0.5);
+      expect(w.shotsFired > 0).toBe(can);
+      expect(w.useSpecial([u.id], u.x - 150, u.y, 'grenade')).toBe(can);
+      expect(w.specials.grenade).toBe(can ? 8 : 9);
+    }
+  });
+  it('swims across when there is no bridge and takes the bridge when there is one', () => {
+    for (const bridge of [false, true]) {
+      const w = river(bridge ? [{ type: 'bridge', x: 8, y: 11, n: 9 }] : []), u = w.players()[0]!;
+      let swam = false;
+      w.orderMove([u.id], px(20), px(8));
+      for (let i = 0; i < 60 * 25; i++) { w.step(); swam ||= w.depth(u) === 2; }
+      expect(Math.hypot(u.x - px(20), u.y - px(8))).toBeLessThan(30);
+      expect(swam).toBe(!bridge);
+    }
+  });
+  it('enemies cannot shoot while swimming either', () => {
+    const w = river(), e = w.addUnit('infantry', 1, ...at(w, 2));
+    w.players()[0]!.hp = 1e6;
+    let wet = 0;
+    for (let i = 0; i < 600; i++) { const n = w.shotsFired, deep = w.depth(e) === 2; w.players()[0]!.mag = 0; w.players()[0]!.reloadT = 9; w.step(); if (deep && w.shotsFired > n) wet++; }
+    expect(wet).toBe(0);
+    expect(w.depth(e)).toBeLessThan(2);
   });
 });
 

@@ -4,7 +4,7 @@ import { rankBonus } from '../data/ranks.ts';
 import { PLAYER_HP, PLAYER_SPEED, UNITS, type UnitDef } from '../data/units.ts';
 import { SPECIALS, WEAPONS, type Weapon } from '../data/weapons.ts';
 import { thinkEnemy, thinkFriend } from './ai.ts';
-import { buildMap, footPass, T, waterPass, type GameMap, type Prop } from './map.ts';
+import { buildMap, footPass, swimPass, T, waterDepth, waterPass, WATER_SPEED, type GameMap, type Prop } from './map.ts';
 import { findPath, findTiles, TILE, type Pass, type Pt } from './nav.ts';
 import { evalObjective, newObjective, type ObjectiveState } from './objectives.ts';
 import { Rng } from './rng.ts';
@@ -133,9 +133,12 @@ export class World {
   }
   passFor(u: Unit): Pass {
     if (u.def.veh?.move === 'water') return (x, y) => waterPass(this.map, x, y);
-    const crush = !!u.def.veh?.crush;
+    if (!u.def.veh) return (x, y) => swimPass(this.map, x, y);
+    const crush = u.def.veh.crush;
     return (x, y) => footPass(this.map, x, y, crush);
   }
+  /** Water depth under a person: 0 dry, 1 wading, 2 swimming. Vehicles count as dry. */
+  depth(u: Unit): 0 | 1 | 2 { return u.def.veh || u.tower >= 0 ? 0 : waterDepth(this.map, Math.floor(u.x / TILE), Math.floor(u.y / TILE)); }
   los(x0: number, y0: number, x1: number, y1: number, smoke = true): boolean {
     const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 8);
     for (let i = 1; i < n; i++) {
@@ -161,7 +164,7 @@ export class World {
   }
   go(u: Unit, x: number, y: number): boolean {
     if (u.def.speed <= 0 || u.def.fixed) return false;
-    const p = findPath(this.map.w, this.map.h, this.passFor(u), u.x, u.y, x, y, u.def.veh ? 11 : 6);
+    const p = findPath(this.map.w, this.map.h, this.passFor(u), u.x, u.y, x, y, u.def.veh ? 11 : 6, u.def.veh ? undefined : (tx, ty) => 1 / WATER_SPEED[waterDepth(this.map, tx, ty)]);
     u.path = p ?? [];
     u.goal = p ? [x, y] : null;
     u.stuck = 0; u.repath = this.navVersion;
@@ -185,7 +188,7 @@ export class World {
       this.launch(v, WEAPONS[v.def.heavy]!, x, y, 1);
       return true;
     }
-    const u = alive.filter((s) => !s.inside).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    const u = alive.filter((s) => !s.inside && this.depth(s) < 2).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
     if (!u || this.specialCool > 0) return false;
     if (!(this.specials[kind]! > 0)) { this.specialCool = 0.4; this.emit({ t: 'empty', x: u.x, y: u.y, id: u.id }); return false; }
     const w = WEAPONS[kind]!;
@@ -235,7 +238,9 @@ export class World {
     u.inside = 0;
     if (!v) return;
     v.crew = v.crew.filter((c) => c !== u.id);
-    [u.x, u.y] = this.freeSpot(v.x + Math.cos(u.id * 1.7) * 24, v.y + Math.sin(u.id * 1.7) * 24);
+    const ex = v.x + Math.cos(u.id * 1.7) * 24, ey = v.y + Math.sin(u.id * 1.7) * 24;
+    // Out of a boat means into the water.
+    [u.x, u.y] = swimPass(this.map, Math.floor(ex / TILE), Math.floor(ey / TILE)) ? [ex, ey] : this.freeSpot(ex, ey);
     if (!v.crew.length) { v.firing = false; v.path = []; v.goal = null; v.moving = false; if (v.alive) v.team = 2; }
     this.emit({ t: 'exit', x: u.x, y: u.y, id: u.id });
   }
@@ -244,7 +249,7 @@ export class World {
   /** Pull the trigger of the current weapon if it is ready. */
   fire(u: Unit, x: number, y: number, spread = 1): boolean {
     const w = WEAPONS[u.weapon]!;
-    if (u.cool > 0 || u.reloadT > 0) return false;
+    if (u.cool > 0 || u.reloadT > 0 || this.depth(u) === 2) return false; // both hands are busy swimming
     if (u.mag <= 0) {
       if (w.reserve >= 0 && u.reserve === 0) { this.emit({ t: 'empty', x: u.x, y: u.y, id: u.id }); if (u.spare) this.doSwap(u); u.cool = 0.4; } else this.reload(u);
       return false;
@@ -385,7 +390,7 @@ export class World {
     this.navVersion++;
     this.emit({ t: 'propDown', x: p.x, y: p.y, s: p.def.debris, id: p.id });
     if (p.guard > 0) { const g = this.unit(p.guard); if (g?.alive) { g.tower = -1; this.kill(g, src, 1.57); } }
-    if (p.def.bridge) for (const u of this.units) if (u.alive && !u.inside && u.def.veh?.move !== 'water' && this.propAt(u.x, u.y) === null && this.terrainAt(u.x, u.y) === T.WATER) { this.emit({ t: 'splash', x: u.x, y: u.y }); this.kill(u, src, 0); }
+    if (p.def.bridge) for (const u of this.units) if (u.alive && !u.inside && u.def.veh?.move !== 'water' && this.propAt(u.x, u.y) === null && this.terrainAt(u.x, u.y) === T.WATER) { this.emit({ t: 'splash', x: u.x, y: u.y }); if (u.def.veh) this.kill(u, src, 0); }
     if (p.def.boom) {
       this.pendingBooms.push({ at: this.time + 0.12, x: p.x, y: p.y, r: p.def.boom.r, d: p.def.boom.d, src });
       this.patches.push({ x: p.x, y: p.y, r: 24, t: 5, kind: 'fire' });
@@ -455,7 +460,8 @@ export class World {
     let s = u.def.speed * u.speedMul;
     if (!u.def.veh) {
       const t = this.terrainAt(u.x, u.y), bridge = this.propAt(u.x, u.y)?.def.bridge;
-      if (!bridge) { if (t === T.SHALLOW) s *= 0.62; else if (t === T.ROAD || t === T.FLOOR) s *= 1.08; else if (t === T.FIELD) s *= 0.9; }
+      s *= WATER_SPEED[this.depth(u)];
+      if (!bridge) { if (t === T.ROAD || t === T.FLOOR) s *= 1.08; else if (t === T.FIELD) s *= 0.9; }
       if (u.soldierId) { s *= WEAPONS[u.weapon]!.movementModifier; if (u.firing) s *= 0.88; }
     }
     return s;
@@ -512,6 +518,7 @@ export class World {
         const w = WEAPONS[u.weapon]!, need = w.magazineSize - u.mag, got = w.reserve < 0 || u.reserve < 0 ? need : Math.min(need, u.reserve);
         u.reloadT = 0; u.mag += got; if (w.reserve >= 0 && u.reserve >= 0) u.reserve -= got;
       }
+      if (u.burn > 0 && this.depth(u) === 2) u.burn = 0;
       if (u.burn > 0) { u.burn -= STEP; this.damage(u, 14 * STEP, 0.2, u.lastHitBy, 0); if (!u.alive) continue; }
       if (u.ai) thinkEnemy(this, u);
       else if (u.team === 0 && !u.firing && u.soldierId) thinkFriend(this, u);

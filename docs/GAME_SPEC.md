@@ -26,6 +26,12 @@ FSM: idle patrol alert chase attack reposition retreat dead. Infantry, machine g
 Biomes: jungle, desert, snow, countryside, urban, base. Shared tiles and destructibles (huts, fences, sandbags, barrels with chain reactions, vehicles, bridges, towers, walls, small trees). Destruction updates navigation.
 Vehicles: jeep, light armour, motorboat, tank; arcade handling.
 
+## Water
+Shallow (pale): 58% speed, weapons work. Deep (dark): swimming at 32% speed, no guns, grenades or specials, for enemies too; it puts out fire. Paths prefer bridges when they are quicker. Vehicles except boats cannot enter deep water; a collapsing bridge sinks vehicles and leaves people swimming. Ice is dry.
+
+## Mood
+Slightly dark, cool and desaturated world (src/game/rendering/grade.ts) with a vignette; soldiers, effects and graves keep full colour for readability.
+
 ## Objectives
 eliminate, destroy (structures), vehicles, rescue, capture, extract, survive, convoy.
 

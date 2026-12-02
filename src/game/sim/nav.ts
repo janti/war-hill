@@ -1,11 +1,13 @@
 export const TILE = 32;
 export type Pass = (tx: number, ty: number) => boolean;
+/** Step cost of a tile, 1 or more. */
+export type Cost = (tx: number, ty: number) => number;
 export type Pt = [number, number];
 
 const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]] as const;
 
 /** Grid A*. Takes and returns tile coordinates; goes to the nearest reachable tile when the goal is blocked. */
-export function findTiles(w: number, h: number, pass: Pass, sx: number, sy: number, gx: number, gy: number): Pt[] | null {
+export function findTiles(w: number, h: number, pass: Pass, sx: number, sy: number, gx: number, gy: number, toll?: Cost): Pt[] | null {
   const n = w * h, start = sy * w + sx;
   const g = new Float32Array(n).fill(Infinity), from = new Int32Array(n).fill(-1), closed = new Uint8Array(n);
   const heap: number[] = [], f: number[] = [];
@@ -50,7 +52,7 @@ export function findTiles(w: number, h: number, pass: Pass, sx: number, sy: numb
       const nx = x + dx, ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= w || ny >= h || !pass(nx, ny)) continue;
       if (dx && dy && (!pass(x + dx, y) || !pass(x, y + dy))) continue;
-      const id = ny * w + nx, ng = g[c]! + cost;
+      const id = ny * w + nx, ng = g[c]! + cost * (toll ? toll(nx, ny) : 1);
       if (ng < g[id]! - 1e-4) { g[id] = ng; from[id] = c; push(id, ng + hx(nx, ny)); }
     }
   }
@@ -73,11 +75,17 @@ export function clearWalk(pass: Pass, x0: number, y0: number, x1: number, y1: nu
 }
 
 /** Smoothed world-space path, or null when there is no way at all. */
-export function findPath(w: number, h: number, pass: Pass, x0: number, y0: number, x1: number, y1: number, r: number): Pt[] | null {
+export function findPath(w: number, h: number, pass: Pass, x0: number, y0: number, x1: number, y1: number, r: number, toll?: Cost): Pt[] | null {
   const cl = (v: number, m: number): number => Math.max(0, Math.min(m - 1, Math.floor(v / TILE)));
   const gx = cl(x1, w), gy = cl(y1, h);
-  if (pass(gx, gy) && clearWalk(pass, x0, y0, x1, y1, r)) return [[x1, y1]];
-  const tiles = findTiles(w, h, pass, cl(x0, w), cl(y0, h), gx, gy);
+  // A shortcut may not cross anything slower than its own two ends, or it would swim past the bridge.
+  const clear = (ax: number, ay: number, bx: number, by: number): boolean => {
+    if (!toll) return clearWalk(pass, ax, ay, bx, by, r);
+    const max = Math.max(toll(cl(ax, w), cl(ay, h)), toll(cl(bx, w), cl(by, h)));
+    return clearWalk((x, y) => pass(x, y) && toll(x, y) <= max, ax, ay, bx, by, r);
+  };
+  if (pass(gx, gy) && clear(x0, y0, x1, y1)) return [[x1, y1]];
+  const tiles = findTiles(w, h, pass, cl(x0, w), cl(y0, h), gx, gy, toll);
   if (!tiles) return null;
   const pts = tiles.map(([x, y]): Pt => [x * TILE + TILE / 2, y * TILE + TILE / 2]);
   const last = tiles.at(-1);
@@ -89,7 +97,7 @@ export function findPath(w: number, h: number, pass: Pass, x0: number, y0: numbe
   let cx = x0, cy = y0, i = 0;
   while (i < pts.length) {
     let j = Math.min(pts.length - 1, i + 14);
-    while (j > i && !clearWalk(pass, cx, cy, pts[j]![0], pts[j]![1], r)) j--;
+    while (j > i && !clear(cx, cy, pts[j]![0], pts[j]![1])) j--;
     out.push(pts[j]!);
     [cx, cy] = pts[j]!;
     i = j + 1;

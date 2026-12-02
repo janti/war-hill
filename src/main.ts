@@ -12,7 +12,7 @@ class Boot extends Phaser.Scene {
 }
 
 const game = new Phaser.Game({
-  type: Phaser.AUTO, parent: 'game', backgroundColor: '#7cc4ec', pixelArt: true, banner: false, disableContextMenu: false,
+  type: Phaser.AUTO, parent: 'game', backgroundColor: '#4c6478', pixelArt: true, banner: false, disableContextMenu: false,
   scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' }, audio: { noAudio: true }, scene: [Boot, HillScene, MissionScene],
 });
 

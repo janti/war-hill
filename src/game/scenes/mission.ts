@@ -14,7 +14,7 @@ import { Hud } from '../ui/hud.ts';
 
 export interface MissionData { index: number; squad: SquadMember[]; seed: number }
 type Img = Phaser.GameObjects.Image;
-interface View { body: Img; gun: Img | null; shadow: Img; ring: Img | null; rank: Phaser.GameObjects.Text | null; step: number; die: number }
+interface View { body: Img; gun: Img | null; shadow: Img; ring: Img | null; rank: Phaser.GameObjects.Text | null; step: number; die: number; depth: number }
 interface Bit { o: Img; vx: number; vy: number; vz: number; z: number; g: number; life: number; max: number; spin: number; grow: number; fade: boolean; stain: string; on: boolean; y0: number }
 
 const MAX_BITS = 420;
@@ -172,7 +172,7 @@ export class MissionScene extends Phaser.Scene {
     const veh = !!u.def.veh, gun = veh ? this.turretFrame(u) : WEAPONS[u.weapon]!.spriteId;
     const v: View = {
       body: this.add.image(u.x, u.y, 'atlas', veh ? u.def.sprite : `${u.def.sprite}_0_0`).setOrigin(0.5, veh ? 0.5 : 0.86), gun: u.def.id === 'prisoner' ? null : this.add.image(u.x, u.y, 'atlas', gun).setOrigin(0.3, 0.5),
-      shadow: this.add.image(u.x, u.y, 'atlas', veh ? 'shadow_big' : 'shadow').setDepth(-700), ring: null, rank: null, step: 0, die: 0,
+      shadow: this.add.image(u.x, u.y, 'atlas', veh ? 'shadow_big' : 'shadow').setDepth(-700), ring: null, rank: null, step: 0, die: 0, depth: 0,
     };
     if (u.soldierId) {
       v.ring = this.add.image(u.x, u.y, 'atlas', 'ring').setDepth(-690);
@@ -198,13 +198,16 @@ export class MissionScene extends Phaser.Scene {
         if (u.hp < u.maxHp * 0.4 && Math.random() < 0.15) this.puff(u.x, u.y - 6, 'puff', 0.8);
         continue;
       }
-      const tower = u.tower >= 0 ? 23 : 0, [d, flip] = facing(u.aim), terr = w.terrainAt(u.x, u.y), wade = terr === T.SHALLOW && !w.propAt(u.x, u.y)?.def.bridge;
+      const tower = u.tower >= 0 ? 23 : 0, [d, flip] = facing(u.aim), depth = w.depth(u), wade = depth > 0, sink = [0, 3, 11][depth]!, swim = depth === 2;
       if (u.moving) v.step += dt * w.speedOf(u) * 0.15; else v.step = 0;
       const f = Math.floor(v.step) % 4, y = u.y - tower;
-      v.body.setFrame(`${u.def.sprite}_${d}_${f}`).setFlipX(flip).setPosition(u.x, y + (wade ? 3 : 0)).setDepth(u.y + (tower ? 6 : 0)).setTint(u.burn > 0.2 && Math.random() < 0.5 ? 0xff9040 : 0xffffff);
-      if (v.body.isCropped !== wade) { if (wade) v.body.setCrop(0, 0, 22, 23); else v.body.setCrop(); }
+      v.body.setFrame(`${u.def.sprite}_${d}_${f}`).setFlipX(flip).setPosition(u.x, y + sink + (swim ? Math.sin(w.time * 4 + u.id) : 0)).setDepth(u.y + (tower ? 6 : 0)).setTint(u.burn > 0.2 && Math.random() < 0.5 ? 0xff9040 : 0xffffff);
+      // Wading hides the boots, swimming everything below the chin.
+      if (v.depth !== depth) { v.depth = depth; if (wade) v.body.setCrop(0, 0, 22, swim ? 15 : 22); else v.body.setCrop(); }
+      if (swim && Math.random() < dt * 2.5) this.anim('splash', 3, u.x, u.y, 130);
       const kick = u.cool > 0 && u.firing ? -1.5 : 0;
       v.gun?.setFrame(WEAPONS[u.weapon]!.spriteId).setFlipY(Math.abs(u.aim) > Math.PI / 2 && Math.cos(u.aim) < 0).setRotation(u.aim).setPosition(u.x + Math.cos(u.aim) * (4 + kick), y - 9 + Math.sin(u.aim) * 3).setDepth(u.y + (tower ? 14 : 0) + (d >= 3 ? -0.5 : 0.5));
+      v.gun?.setVisible(!swim);
       v.shadow.setPosition(u.x, u.y).setVisible(!tower && !wade);
       v.ring?.setPosition(u.x, u.y).setScale(1).setTint(u.hp > 60 ? 0x80ff80 : u.hp > 30 ? 0xffe060 : 0xff6050);
       v.rank?.setPosition(u.x, u.y - 25).setDepth(u.y + 1);
@@ -220,6 +223,8 @@ export class MissionScene extends Phaser.Scene {
     const k = Math.min(1, v.die / 0.4);
     v.body.setCrop(); v.body.setFlipX(Math.cos(u.aim) < 0).setFrame(`${u.def.sprite}_${k < 0.4 ? 'die0' : k < 0.8 ? 'die1' : 'dead'}`).setPosition(u.x, u.y - Math.sin(k * Math.PI) * 9).setTint(0xffffff);
     // Bodies become part of the ground so the battlefield keeps its history at no cost.
+    const deep = this.world.terrainAt(u.x, u.y) === T.WATER && !this.world.propAt(u.x, u.y)?.def.bridge;
+    if (deep && k >= 0.8) { this.anim('splash', 3, u.x, u.y, 120, 1.6); v.body.destroy(); v.shadow.destroy(); v.die = -1; return; }
     if (k >= 1 && v.die > 1) { this.stamp(`${u.def.sprite}_dead`, u.x, u.y - 2, 1); v.body.destroy(); v.shadow.destroy(); v.die = -1; }
   }
   private stamp(f: string, x: number, y: number, a: number, tint = 0xffffff): void { const fr = this.textures.getFrame('atlas', f); this.decals.drawFrame('atlas', f, Math.round(x - fr.width / 2), Math.round(y - fr.height / 2), a, tint); }
@@ -324,7 +329,7 @@ export class MissionScene extends Phaser.Scene {
       case 'death':
         if (u?.def.veh) break;
         this.snd(u?.soldierId ? 'friendDeath' : 'death', e.x, e.y);
-        if (blood > 0) { this.stamp(`stain${Math.floor(Math.random() * 4)}`, e.x + Math.cos(e.a!) * 6, e.y + Math.sin(e.a!) * 4, 0.95); for (let i = 0; i < 12 * blood; i++) { const a = e.a! + (Math.random() - 0.5) * 2.4, v = 30 + Math.random() * 90; this.bit('drop', e.x, e.y, { z: 10, vz: 40 + Math.random() * 70, g: 260, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, life: 1.2, fade: false, stain: i % 3 ? '' : `spat${i % 4}` }); } }
+        if (blood > 0) { if (w.terrainAt(e.x, e.y) !== T.WATER) this.stamp(`stain${Math.floor(Math.random() * 4)}`, e.x + Math.cos(e.a!) * 6, e.y + Math.sin(e.a!) * 4, 0.95); for (let i = 0; i < 12 * blood; i++) { const a = e.a! + (Math.random() - 0.5) * 2.4, v = 30 + Math.random() * 90; this.bit('drop', e.x, e.y, { z: 10, vz: 40 + Math.random() * 70, g: 260, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, life: 1.2, fade: false, stain: i % 3 ? '' : `spat${i % 4}` }); } }
         if (u?.soldierId) { app.soldierDied(u, w); this.bubbleAt = 0; this.remark('death', u); this.cameras.main.flash(180, 120, 10, 10); }
         break;
       case 'boom': {
