@@ -233,6 +233,22 @@ for (const d of Object.values(PROPS)) {
   add(`x_${d.id}`, q.outline());
 }
 
+// Bridge parts. Planks lie across the direction of travel; rails follow it. "e" runs east-west, "n" north-south.
+for (const broken of [0, 1]) {
+  const B = 0x9c7448, e = new Px(32, 32), r = R();
+  e.rect(0, 0, 32, 32, 0x2c2018);
+  for (let x = 0; x < 32; x += 4) { const c = r.pick([B, light(B, 0.08), dark(B, 0.1), dark(B, 0.05)]), a = r.int(0, 1), b = r.int(0, 1); e.rect(x, a, 3, 32 - a - b, c).rect(x, a, 1, 32 - a - b, light(c, 0.16)); for (const y of [3, 28]) e.set(x + 1, y, 0x40301f); if (r.chance(0.35)) e.rect(x + 1, r.int(6, 22), 1, r.int(2, 5), dark(c, 0.25)); if (broken && x === 16) e.rect(x, 0, 3, 12, 0x2c2018); }
+  add(`bridge_e${broken}`, e);
+  const n = new Px(32, 32); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) n.set(y, x, e.get(x, y)); add(`bridge_n${broken}`, n);
+}
+add('rail_e', new Px(32, 15).rect(0, 3, 32, 2, 0xb48854).rect(0, 3, 32, 1, 0xd0a870).rect(0, 8, 32, 1, 0x8c6438).rect(2, 0, 4, 13, 0x8c6438).rect(2, 0, 2, 13, 0xac8050).rect(18, 0, 4, 13, 0x8c6438).rect(18, 0, 2, 13, 0xac8050).rect(0, 13, 32, 2, 0x4c3420));
+add('rail_n', new Px(5, 38).rect(0, 4, 4, 34, 0xac8050).rect(0, 4, 1, 34, 0xd0a870).rect(3, 4, 1, 34, 0x6c4c2c).rect(0, 0, 5, 5, 0xc09460).rect(0, 0, 5, 1, 0xdcb880).rect(0, 18, 5, 5, 0xc09460).rect(0, 18, 5, 1, 0xdcb880));
+// Side of the deck with piles standing in the water, seen below east-west bridges.
+add('bridge_side', new Px(32, 14).rect(0, 0, 32, 4, 0x64462c).rect(0, 0, 32, 1, 0x84603c).rect(4, 4, 4, 9, 0x503824).rect(4, 4, 1, 9, 0x745434).rect(22, 4, 4, 9, 0x503824).rect(22, 4, 1, 9, 0x745434));
+add('reed', new Px(13, 18).line(3, 17, 2, 5, 0x6c8c40).line(6, 17, 6, 2, 0x84a44c).line(9, 17, 11, 6, 0x6c8c40).rect(5, 1, 2, 5, 0x7c5430).rect(1, 4, 2, 4, 0x7c5430));
+add('lily', new Px(16, 10).ell(6, 4, 4.5, 2.6, 0x4c8c48).ell(5, 3.4, 2.6, 1.2, 0x68a85c).ell(12, 7, 2.6, 1.6, 0x4c8c48).rect(8, 2, 2, 2, 0xf4b8d0));
+add('pebbles', new Px(12, 7).ell(3, 3.6, 2.4, 1.8, 0x8c887c).ell(2.6, 3, 1.4, 0.8, 0xb0ac9c).ell(8, 4.6, 1.6, 1.2, 0x7c786c).rect(10, 2, 1, 1, 0x9c988c));
+
 // --- pickups -------------------------------------------------------------------------------------------------
 const box = (n: string, c: C, f: (p: Px) => void): void => { const p = new Px(20, 18); p.rect(2, 5, 16, 11, c).rect(2, 5, 16, 3, light(c, 0.35)).rect(15, 8, 3, 8, dark(c)).rect(2, 15, 16, 1, dark(c, 0.4)); f(p); add(`k_${n}`, p.outline()); };
 box('ammo', 0x6c7c44, (p) => { for (const x of [5, 8, 11]) p.rect(x, 9, 2, 5, 0xe8c050).rect(x, 8, 2, 1, 0xc07838); });
@@ -292,7 +308,7 @@ for (let f = 0; f < 3; f++) { const p = new Px(34, 64); p.rect(2, 0, 3, 64, 0xd8
 add('bird0', new Px(9, 5).line(0, 0, 4, 3, 0x384858).line(4, 3, 8, 0, 0x384858)); add('bird1', new Px(9, 5).line(0, 3, 4, 2, 0x384858).line(4, 2, 8, 3, 0x384858));
 add('dot', new Px(2, 2).rect(0, 0, 2, 2, 0xffffff));
 
-for (const [n, p] of sprites) if (/^(o_|x_|bigtree|flower|tuft|cloud|station|bench|bag|belltower|loco|wagon|flag|deb_)/.test(n)) for (let i = 0; i < p.d.length; i++) if (p.d[i]! >= 0) p.d[i] = grade(p.d[i]!);
+for (const [n, p] of sprites) if (/^(o_|x_|bigtree|flower|tuft|cloud|station|bench|bag|belltower|loco|wagon|flag|deb_|bridge_|rail_|reed|lily|pebbles)/.test(n)) for (let i = 0; i < p.d.length; i++) if (p.d[i]! >= 0) p.d[i] = grade(p.d[i]!);
 
 // --- pack and write -----------------------------------------------------------------------------------------------
 const W = 1024, order = [...sprites].sort((a, b) => b[1].h - a[1].h);

@@ -4,9 +4,10 @@ import { MISSIONS } from '../data/missions.ts';
 import { insignia } from '../data/ranks.ts';
 import { REMARKS, type RemarkKind } from '../data/text.ts';
 import { SPECIAL_KEYS, SPECIALS, WEAPONS } from '../data/weapons.ts';
-import { bakeTerrain } from '../rendering/terrain.ts';
-import { T } from '../sim/map.ts';
+import { bakeTerrain, groundDetails } from '../rendering/terrain.ts';
+import { bridgeRunsEast, T, waterDepth, type Prop } from '../sim/map.ts';
 import { TILE } from '../sim/nav.ts';
+import { hash } from '../sim/noise.ts';
 import { markers } from '../sim/objectives.ts';
 import { STEP, World, type GameEvent, type SquadMember, type Unit } from '../sim/world.ts';
 import { app } from '../ui/app.ts';
@@ -17,7 +18,7 @@ type Img = Phaser.GameObjects.Image;
 interface View { body: Img; gun: Img | null; shadow: Img; ring: Img | null; rank: Phaser.GameObjects.Text | null; step: number; die: number; depth: number }
 interface Bit { o: Img; vx: number; vy: number; vz: number; z: number; g: number; life: number; max: number; spin: number; grow: number; fade: boolean; stain: string; on: boolean; y0: number }
 
-const MAX_BITS = 420;
+const MAX_BITS = 420, NATURE = new Set(['palm', 'bush', 'pine', 'oak', 'cactus', 'rock']);
 /** Aim angle to sprite facing and mirroring. */
 const FACE: [number, boolean][] = [[2, false], [1, false], [0, false], [1, true], [2, true], [3, true], [4, false], [3, false]];
 export const facing = (a: number): [number, boolean] => FACE[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]!;
@@ -29,7 +30,7 @@ export class MissionScene extends Phaser.Scene {
   private decals!: Phaser.GameObjects.RenderTexture; private marks: Img[] = []; private zones!: Phaser.GameObjects.Graphics; private lines!: Phaser.GameObjects.Graphics; private tracers: { a: GameEvent; t: number }[] = [];
   private acc = 0; private left = false; private right = false; private combo = false; private leftAt = -1; private orderAt = 0; private mx = 0; private my = 0; private keys: Record<string, boolean> = {};
   private free = false; private cx = 0; private cy = 0; private endT = 0; private queued: { kind: string; x: number; y: number } | null = null; private bubbleAt = 0; private bubbles: { el: Phaser.GameObjects.Text; id: number; t: number }[] = []; private data0!: MissionData; private weather: Img[] = [];
-  private orderMark!: Img; private clean: (() => void)[] = []; frameMs = 0;
+  private orderMark!: Img; private shade!: Phaser.GameObjects.Graphics; private shadeNav = -1; private clean: (() => void)[] = []; frameMs = 0;
 
   constructor() { super('mission'); }
   init(d: MissionData): void { this.data0 = d; }
@@ -42,12 +43,21 @@ export class MissionScene extends Phaser.Scene {
     this.textures.addCanvas('ground', bakeTerrain(w.map));
     this.add.image(0, 0, 'ground').setOrigin(0).setDepth(-1000);
     this.decals = this.add.renderTexture(0, 0, W, H).setOrigin(0).setDepth(-900);
+    // One batch: thousands of separate stamps would stall the first frames.
+    this.decals.beginDraw();
+    for (const [f, x, y, a] of groundDetails(w.map)) { const fr = this.textures.getFrame('atlas', f); this.decals.batchDrawFrame('atlas', f, Math.round(x - fr.width / 2), Math.round(y - fr.height / 2), a); }
+    this.decals.endDraw();
+    this.shade = this.add.graphics().setDepth(-880); this.shadeNav = -1;
     this.zones = this.add.graphics().setDepth(-800); this.lines = this.add.graphics().setDepth(9000);
     this.orderMark = this.add.image(0, 0, 'atlas', 'order').setDepth(-790).setAlpha(0);
     const snow = def.biome === 'snow';
     for (const p of w.map.props) {
       const f = `o_${p.def.id}${snow && this.textures.getFrame('atlas', `o_${p.def.id}_snow`)?.name === `o_${p.def.id}_snow` ? '_snow' : ''}`, bottom = (p.ty + p.def.h) * TILE;
-      this.props.push(this.add.image(p.x, bottom, 'atlas', f).setOrigin(0.5, 1).setDepth(p.def.bridge ? -950 : p.def.id === 'cage' ? bottom + 2 : bottom - 4));
+      if (p.def.bridge) { this.props.push(this.bridge(p)); continue; }
+      const o = this.add.image(p.x, bottom, 'atlas', f).setOrigin(0.5, 1).setDepth(p.def.id === 'cage' ? bottom + 2 : bottom - 4);
+      // Nature ignores the grid: a little offset, size and mirroring per plant or rock.
+      if (NATURE.has(p.def.id)) { const a = hash(p.tx, p.ty), b = hash(p.ty + 99, p.tx); o.setPosition(p.x + (a - 0.5) * 11, bottom + (b - 0.5) * 8).setScale(0.88 + hash(p.tx + 7, p.ty + 3) * 0.28).setFlipX(a > 0.5); }
+      this.props.push(o);
     }
     if (snow || def.biome === 'desert') for (let i = 0; i < 70; i++) this.weather.push(this.add.image(Math.random() * 900, Math.random() * 600, 'atlas', snow ? 'dot' : 'dust').setScrollFactor(0).setDepth(9500).setAlpha(snow ? 0.85 : 0.13).setScale(snow ? 0.5 + Math.random() * 0.7 : 1.5 + Math.random() * 2));
     this.selected = w.players().map((u) => u.id);
@@ -59,6 +69,35 @@ export class MissionScene extends Phaser.Scene {
     this.bindInput();
     audio.setSong('battle');
     this.events.once('shutdown', () => { for (const f of this.clean) f(); this.hud.destroy(); });
+  }
+  /** Deck plus the rails and piles on its open sides; the extra parts disappear with the deck. */
+  private bridge(p: Prop): Img {
+    const { map } = this.world, east = bridgeRunsEast(map, p.tx, p.ty), x = p.tx * TILE, y = p.ty * TILE, other = (dx: number, dy: number): boolean => !!this.world.propAtTile(p.tx + dx, p.ty + dy)?.def.bridge;
+    const deck = this.add.image(p.x, p.y, 'atlas', `bridge_${east ? 'e' : 'n'}${hash(p.tx, p.ty) < 0.18 ? 1 : 0}`).setDepth(-950), parts: Img[] = [], add = (f: string, px: number, py: number, depth: number): void => { parts.push(this.add.image(px, py, 'atlas', f).setOrigin(0, 0).setDepth(depth)); };
+    if (east) {
+      if (!other(0, -1)) add('rail_e', x, y - 12, y);
+      if (!other(0, 1)) { add('rail_e', x, y + TILE - 12, y + TILE + 2); if (waterDepth(map, p.tx, p.ty + 1)) add('bridge_side', x, y + TILE, -948); }
+    } else {
+      if (!other(-1, 0)) add('rail_n', x - 2, y - 6, y + 2);
+      if (!other(1, 0)) add('rail_n', x + TILE - 3, y - 6, y + 2);
+      if (!other(0, 1) && waterDepth(map, p.tx, p.ty + 1)) add('bridge_side', x, y + TILE, -948);
+    }
+    deck.once('destroy', () => { for (const q of parts) q.destroy(); });
+    return deck;
+  }
+  /** Soft shadows to the south-east of everything that stands; redrawn only when something falls. */
+  private drawShade(): void {
+    if (this.shadeNav === this.world.navVersion) return;
+    this.shadeNav = this.world.navVersion;
+    const g = this.shade.clear().fillStyle(0x10101c, 0.26);
+    for (const p of this.world.map.props) {
+      if (!p.alive || p.def.id === 'cage' || p.def.id === 'fence') continue;
+      const x = p.tx * TILE, b = (p.ty + p.def.h) * TILE, w = p.def.w * TILE, o = this.props[p.id];
+      if (p.def.bridge) { if (waterDepth(this.world.map, p.tx, p.ty + 1)) g.fillRect(x, b, w, 9); continue; }
+      if (NATURE.has(p.def.id) || p.def.w * p.def.h === 1) { const r = p.def.id === 'bush' || p.def.id === 'rock' ? 13 : p.def.shot === 1 && p.def.debris === 'leaf' ? 15 : 12; g.fillEllipse((o?.x ?? p.x) + 5, (o?.y ?? b) - 3, r * 2, r * 0.85); continue; }
+      const k = p.def.h * 9 + 6;
+      g.fillPoints([{ x, y: b - 2 }, { x: x + w, y: b - 2 }, { x: x + w, y: b - p.def.h * TILE + 10 }, { x: x + w + k, y: b - p.def.h * TILE + 22 }, { x: x + w + k, y: b + 7 }, { x: x + 9, y: b + 7 }], true);
+    }
   }
   private defaultZoom(): number { return Math.max(1.5, Math.round((this.scale.height / 350) * 2) / 2); }
   private zoomTo(z: number): void { this.cameras.main.setZoom(Phaser.Math.Clamp(z, 1, 5)); }
@@ -256,6 +295,7 @@ export class MissionScene extends Phaser.Scene {
   private drawProps(): void {
     // Tall things turn see-through while somebody stands behind them.
     const w = this.world, ps = w.units.filter((u) => u.alive && !u.inside && (u.team === 0 || u.team === 1) && u.tower < 0);
+    this.drawShade();
     if (Math.floor(w.time * 60) % 6) return;
     for (const p of w.map.props) {
       const o = this.props[p.id];

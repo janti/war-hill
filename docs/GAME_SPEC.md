@@ -29,6 +29,9 @@ Vehicles: jeep, light armour, motorboat, tank; arcade handling.
 ## Water
 Shallow (pale): 58% speed, weapons work. Deep (dark): swimming at 32% speed, no guns, grenades or specials, for enemies too; it puts out fire. Paths prefer bridges when they are quicker. Vehicles except boats cannot enter deep water; a collapsing bridge sinks vehicles and leaves people swimming. Ice is dry.
 
+## Terrain
+Shores, paths and fields curve (3x3 spline blend in rendering/terrain.ts) with banks, ruts, low relief, reeds and shadows; pavement stays straight. Rivers cut roads, so bridges are real crossings: planks across the direction of travel, rails, piles, straight ends. Plants grow in groves and near water. Still pixel art: no gradients, no blur.
+
 ## Mood
 Slightly dark, cool and desaturated world (src/game/rendering/grade.ts) with a vignette; soldiers, effects and graves keep full colour for readability.
 

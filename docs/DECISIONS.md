@@ -11,6 +11,7 @@
 - The menu is a railway station below a terraced cemetery. Reason: our own composition instead of a well-known hill-and-queue picture.
 - Save version 3: `mission` is an index, so inserting the four openers shifts older saves (OPENING_MISSIONS). Reason: nobody loses their place. Insert further missions only together with a new migration.
 - Every special has its own key and nothing switches by itself. Reason: players could not tell rocket from grenade.
+- Ground details are stamped in one batch (beginDraw/batchDrawFrame). Reason: single stamps caused a two-second stall.
 - Mood is one grade() function applied to ground, scenery sprites and the hill. Reason: one place to tune. After changing it run `npm run assets`.
 - footPass stays dry (spawns, cover, validation); swimPass plus a path cost is for walking people. Reason: nobody spawns in a lake and missions never require swimming.
 - All npm packages are devDependencies. Reason: Vite bundles Phaser; the package ships no node_modules.

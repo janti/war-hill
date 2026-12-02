@@ -6,7 +6,7 @@ import { RANKS } from '../../src/game/data/ranks.ts';
 import { PRIMARIES, SPECIALS, WEAPONS } from '../../src/game/data/weapons.ts';
 import { readFileSync } from 'node:fs';
 import { CROSS_TIERS, crossTier, graveFrame, graveSlots } from '../../src/game/graves.ts';
-import { footPass, waterDepth } from '../../src/game/sim/map.ts';
+import { bridgeRunsEast, footPass, waterDepth } from '../../src/game/sim/map.ts';
 import { TILE } from '../../src/game/sim/nav.ts';
 import { validateAll, validateMission } from '../../src/game/sim/validate.ts';
 import { World, type Unit } from '../../src/game/sim/world.ts';
@@ -16,6 +16,7 @@ const lab = (o: Partial<MissionDef> = {}, objective: ObjectiveDef = { type: 'sur
   id: 'lab', name: 'Lab', biome: 'base', seed: 5, w: 24, h: 16, squad: 2, start: [3, 8], scatter: 0, areas: [], props: [], enemies: [], pickups: [], specials: { rocket: 9, grenade: 9, gl: 9, smoke: 9, mine: 9 }, objective, briefing: 'b', ...o,
 });
 const world = (o: Partial<MissionDef> = {}, objective?: ObjectiveDef, weapon = 'smg', n = 2): World => new World(lab(o, objective), squadOf(n, weapon, 0));
+const waterDepthRaw = (w: World, x: number, y: number): number => w.map.terrain[y * w.map.w + x]!;
 const run = (w: World, s: number): void => { for (let i = 0; i < s * 60; i++) w.step(); };
 const px = (t: number): number => (t + 0.5) * TILE;
 const dummy = (w: World, type: string, tx: number, ty: number, team: 0 | 1 | 2 = 1): Unit => { const u = w.addUnit(type, team, px(tx), px(ty)); u.ai = null; return u; };
@@ -68,6 +69,17 @@ describe('movement', () => {
     w.orderMove(w.players().map((u) => u.id), px(18), px(8));
     run(w, 14);
     for (const u of w.players()) expect(Math.hypot(u.x - px(18), u.y - px(8))).toBeLessThan(60);
+  });
+  it('every bridge tile belongs to a crossing and the river runs under it', () => {
+    for (const d of MISSIONS) {
+      const w = new World(d, squadOf(d.squad)), b = w.map.props.filter((p) => p.def.bridge);
+      for (const p of b) {
+        const [dx, dy] = bridgeRunsEast(w.map, p.tx, p.ty) ? [1, 0] : [0, 1], wet = (x: number, y: number): boolean => [3, 4].includes(w.map.terrain[y * w.map.w + x]!);
+        const close = [-1, 0, 1].some((s) => [-1, 0, 1].some((k) => wet(p.tx + dx * k + dy * s, p.ty + dy * k + dx * s)));
+        expect(close, `${d.id} ${p.tx},${p.ty}`).toBe(true);
+      }
+      if (['t4', 'm3', 'm6'].includes(d.id)) expect(b.some((p) => waterDepthRaw(w, p.tx, p.ty) === 3), d.id).toBe(true);
+    }
   });
   it('opens a path when a wall is destroyed', () => {
     const w = world({ props: [{ type: 'wall', x: 10, y: 0, n: 16, dx: 0, dy: 1 }] }), v = w.navVersion;

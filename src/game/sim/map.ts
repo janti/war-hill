@@ -1,6 +1,7 @@
 import type { Biome, MissionDef } from '../data/missionTypes.ts';
 import { PROPS, type PropDef } from '../data/props.ts';
 import { findTiles, TILE, type Pass } from './nav.ts';
+import { smooth } from './noise.ts';
 import { Rng } from './rng.ts';
 
 export const T = { GROUND: 0, ALT: 1, ROAD: 2, WATER: 3, SHALLOW: 4, FLOOR: 5, FIELD: 6, ICE: 7 } as const;
@@ -20,6 +21,13 @@ export const SCATTER: Record<Biome, readonly (readonly [string, number])[]> = {
   urban: [['lamp', 2], ['crate', 2], ['barricade', 1], ['oak', 1]],
   base: [['crate', 3], ['sandbag', 2], ['lamp', 1], ['rock', 1]],
 };
+
+/** Direction of travel of the bridge at this tile. */
+export function bridgeRunsEast(m: GameMap, tx: number, ty: number): boolean {
+  const is = (x: number, y: number): boolean => { const i = x < 0 || y < 0 || x >= m.w || y >= m.h ? -1 : m.at[y * m.w + x]!; return i >= 0 && m.props[i]!.def.bridge === true; };
+  const run = (dx: number, dy: number): number => { let n = 0; for (const s of [1, -1]) for (let k = 1; is(tx + dx * k * s, ty + dy * k * s); k++) n++; return n; };
+  return run(1, 0) >= run(0, 1);
+}
 
 export function footPass(m: GameMap, tx: number, ty: number, crush = false): boolean {
   if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return false;
@@ -65,7 +73,9 @@ export function buildMap(d: MissionDef): GameMap {
       }
     }
   };
-  for (const a of d.areas) {
+  // Water last: a river cuts the road, so the bridge is the crossing.
+  const water = (a: MissionDef['areas'][number]): number => (a.kind === 'river' || a.kind === 'lake' ? 1 : 0);
+  for (const a of [...d.areas].sort((p, q) => water(p) - water(q))) {
     if ('pts' in a) {
       const t = { river: T.WATER, road: T.ROAD, ice: T.ICE, mud: T.SHALLOW }[a.kind];
       if (a.kind === 'river') line(a.pts, a.width + 1.5, T.SHALLOW);
@@ -97,18 +107,33 @@ export function buildMap(d: MissionDef): GameMap {
     if (o.guard) pr.guard = -1;
   }
 
+  // Bridges end one tile past the shore; the rest of the authored row becomes the road leading up to them.
+  const span = m.props.filter((p) => p.def.bridge), wetAt = (x: number, y: number): boolean => { const t = x < 0 || y < 0 || x >= w || y >= h ? -1 : m.terrain[y * w + x]!; return t === T.WATER || t === T.SHALLOW; };
+  const dry = (x: number, y: number, dx: number, dy: number): boolean => !wetAt(x, y) && !wetAt(x + dx, y + dy) && !wetAt(x - dx, y - dy);
+  const deck = new Set(span.map((p) => p.ty * w + p.tx)), roads = m.terrain.slice();
+  const spare = span.filter((p) => {
+    const [dx, dy] = bridgeRunsEast(m, p.tx, p.ty) ? [1, 0] : [0, 1];
+    // Parallel rows end together.
+    for (const s of [-1, 0, 1]) if ((s === 0 || deck.has((p.ty + dx * s) * w + p.tx + dy * s)) && !dry(p.tx + dy * s, p.ty + dx * s, dx, dy)) return false;
+    return true;
+  });
+  const roadNear = (x: number, y: number): boolean => { for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (x + a >= 0 && x + a < w && roads[(y + b) * w + x + a] === T.ROAD) return true; return false; };
+  for (const p of spare) { p.alive = false; m.at[p.ty * w + p.tx] = -1; if (roadNear(p.tx, p.ty)) put(p.tx, p.ty, T.ROAD); }
   // Scatter stays away from everything that matters.
   const keep: [number, number, number][] = [[d.start[0], d.start[1], 3.2]];
   for (const e of d.enemies) { keep.push([e.x, e.y, 1.6]); for (const [x, y] of e.patrol ?? []) keep.push([x, y, 1.6]); }
   for (const v of [...(d.vehicles ?? []), ...d.pickups]) keep.push([v.x, v.y, 2]);
   for (const o of [d.objective, d.optional]) if (o?.zone) keep.push([o.zone.x, o.zone.y, o.zone.r]);
   const pool = SCATTER[d.biome].flatMap(([id, n]) => Array<string>(n).fill(id));
-  const tries = Math.round(w * h * d.scatter);
+  const wild = d.biome !== 'urban' && d.biome !== 'base', tries = Math.round(w * h * d.scatter * (wild ? 1.8 : 1));
   for (let i = 0; i < tries; i++) {
     const edge = rng.chance(0.35);
     const x = edge && rng.chance(0.5) ? rng.pick([0, 1, w - 2, w - 1]) : rng.int(0, w - 1), y = edge ? rng.pick([0, 1, h - 2, h - 1]) : rng.int(0, h - 1);
     const t = m.terrain[y * w + x]!;
     if ((t !== T.GROUND && t !== T.ALT) || keep.some(([kx, ky, r]) => Math.hypot(kx - x, ky - y) < r)) continue;
+    // Nature grows in groves and along the water, with clearings in between.
+    const lush = wild && d.biome !== 'desert' && (wetAt(x + 2, y) || wetAt(x - 2, y) || wetAt(x, y + 2) || wetAt(x, y - 2));
+    if (wild && rng.next() > smooth(x / 4.5 + d.seed, y / 4.5) * 2 - 0.45 + (lush ? 0.35 : 0)) continue;
     place(rng.pick(pool), x, y, '', true);
   }
   // Guarantee that every point of interest can be reached: remove scatter in the way.

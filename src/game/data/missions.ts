@@ -34,7 +34,7 @@ const AUTHORED: MissionDef[] = [
   {
     id: 't4', name: 'The Scenic Route', biome: 'jungle', seed: 304, w: 32, h: 20, squad: 3, start: [3, 15], scatter: 0.2, ease: 1.3,
     areas: [{ kind: 'river', pts: [[15, 0], [17, 10], [15, 20]], width: 2.4 }, { kind: 'road', pts: [[1, 15], [11, 10], [22, 10], [29, 5]], width: 2 }],
-    props: [{ type: 'bridge', x: 13, y: 10, n: 7, wide: 2 }, { type: 'sandbag', x: 21, y: 8, n: 2 }, { type: 'barrel', x: 24, y: 10 }],
+    props: [{ type: 'bridge', x: 13, y: 9.5, n: 7, wide: 2 }, { type: 'sandbag', x: 21, y: 8, n: 2 }, { type: 'barrel', x: 24, y: 10 }],
     enemies: [{ type: 'infantry', x: 10, y: 7 }, { type: 'infantry', x: 21, y: 11, n: 2 }, { type: 'infantry', x: 25, y: 6, n: 2 }, { type: 'infantry', x: 23, y: 15, patrol: [[23, 15], [28, 12]] }],
     pickups: [{ type: 'medkit', x: 9, y: 13 }, { type: 'medkit', x: 22, y: 14 }, { type: 'rocket', x: 20, y: 5 }],
     specials: { rocket: 3, grenade: 5, smoke: 2 }, objective: { type: 'extract', zone: { x: 28, y: 5, r: 2.4 }, text: 'Everybody to the extraction point' },
@@ -60,8 +60,8 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm3', name: 'Bridge Problems', biome: 'jungle', seed: 33, w: 38, h: 26, squad: 3, ease: 1.1, start: [4, 12], scatter: 0.2,
-    areas: [{ kind: 'river', pts: [[20, 0], [18, 8], [20, 16], [18, 26]], width: 3.4 }, { kind: 'road', pts: [[2, 12], [14, 12]], width: 2 }, { kind: 'road', pts: [[24, 12], [36, 12]], width: 2 }],
-    props: [{ type: 'bridge', x: 16, y: 11, n: 7, wide: 2 }, { type: 'bridge', x: 15, y: 21, n: 8 }, { type: 'sandbag', x: 24, y: 10, n: 2, dx: 0, dy: 4 }, { type: 'tower', x: 27, y: 8, guard: true }, { type: 'hut', x: 31, y: 14, tag: 'hut' }, { type: 'barrel', x: 26, y: 15 }],
+    areas: [{ kind: 'river', pts: [[20, 0], [18, 8], [20, 16], [18, 26]], width: 3.4 }, { kind: 'road', pts: [[2, 12], [18, 12]], width: 2 }, { kind: 'road', pts: [[20, 12], [36, 12]], width: 2 }],
+    props: [{ type: 'bridge', x: 16, y: 11.5, n: 7, wide: 2 }, { type: 'bridge', x: 15, y: 21, n: 8 }, { type: 'sandbag', x: 24, y: 10, n: 2, dx: 0, dy: 4 }, { type: 'tower', x: 27, y: 8, guard: true }, { type: 'hut', x: 31, y: 14, tag: 'hut' }, { type: 'barrel', x: 26, y: 15 }],
     enemies: [{ type: 'infantry', x: 13, y: 8, n: 2 }, { type: 'infantry', x: 25, y: 12, n: 2 }, { type: 'gunner', x: 26, y: 13 }, { type: 'infantry', x: 25, y: 20, patrol: [[25, 20], [32, 18]] }, { type: 'officer', x: 32, y: 11 }, { type: 'infantry', x: 30, y: 9, n: 2 }, { type: 'infantry', x: 36, y: 12, n: 2, counter: 4 }],
     pickups: [{ type: 'grenade', x: 9, y: 6 }, { type: 'medkit', x: 12, y: 20 }, { type: 'medkit', x: 28, y: 10 }, { type: 'rocket', x: 28, y: 21 }],
     specials: { rocket: 3, grenade: 5, smoke: 2 }, objective: { type: 'capture', seconds: 20, zone: { x: 27, y: 12, r: 3 }, text: 'Capture the far end of the bridge' },
@@ -89,7 +89,7 @@ const AUTHORED: MissionDef[] = [
   {
     id: 'm6', name: 'Get Him Out', biome: 'jungle', seed: 66, w: 40, h: 30, squad: 4, start: [4, 4], scatter: 0.24,
     areas: [{ kind: 'river', pts: [[0, 14], [12, 13], [26, 16], [40, 14]], width: 2.6 }, { kind: 'road', pts: [[4, 4], [18, 8], [18, 24], [32, 24]], width: 2 }],
-    props: [{ type: 'bridge', x: 17, y: 12, n: 6, dx: 0, dy: 1, wide: 2 }, { type: 'cage', x: 33, y: 24, tag: 'cage' }, { type: 'hut', x: 28, y: 20 }, { type: 'hut', x: 34, y: 19 }, { type: 'tower', x: 30, y: 26, guard: true }, { type: 'sandbag', x: 20, y: 20, n: 2 }, { type: 'barrel', x: 30, y: 21 }],
+    props: [{ type: 'bridge', x: 17.4, y: 12, n: 6, dx: 0, dy: 1, wide: 2 }, { type: 'cage', x: 33, y: 24, tag: 'cage' }, { type: 'hut', x: 28, y: 20 }, { type: 'hut', x: 34, y: 19 }, { type: 'tower', x: 30, y: 26, guard: true }, { type: 'sandbag', x: 20, y: 20, n: 2 }, { type: 'barrel', x: 30, y: 21 }],
     enemies: [{ type: 'infantry', x: 16, y: 9, n: 2 }, { type: 'infantry', x: 21, y: 21, n: 2 }, { type: 'infantry', x: 32, y: 23, n: 2 }, { type: 'officer', x: 35, y: 25 }, { type: 'grenadier', x: 26, y: 24 }, { type: 'infantry', x: 10, y: 20, n: 2, patrol: [[10, 20], [24, 26]] }],
     pickups: [{ type: 'medkit', x: 12, y: 24 }, { type: 'smoke', x: 24, y: 8 }, { type: 'weapon:ssmg', x: 30, y: 8 }],
     vehicles: [{ type: 'boat', x: 9, y: 13 }],

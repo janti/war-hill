@@ -29,7 +29,7 @@ By mission ten you will have a favourite. That is when it starts to hurt.
 | | |
 |---|---|
 | ![Desert firefight beside a watchtower](docs/images/desert.png) | ![A squad under fire from a tank](docs/images/tank.png) |
-| ![Snow mission among pines and a frozen lake](docs/images/snow.png) | ![One soldier wading and shooting, another swimming](docs/images/river.png) |
+| ![Snow mission among pines and a frozen lake](docs/images/snow.png) | ![Firefight on a wooden bridge over a reedy river](docs/images/river.png) |
 
 - **22 missions in 6 environments:** jungle, desert, snow, countryside, city and military base.
 - **14 weapons**, from the trusty SMG to flamethrowers, rockets and mines. *"Remember where you put it."*
