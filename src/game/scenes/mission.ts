@@ -193,17 +193,17 @@ export class MissionScene extends Phaser.Scene {
       if (u.def.veh) {
         v.body.setFrame(`${u.def.sprite}${u.team === 1 ? '' : '_p'}`).setPosition(u.x, u.y).setRotation(u.dir).setDepth(u.y + 6); v.shadow.setPosition(u.x + 2, u.y + 5).setRotation(u.dir).setScale(u.def.id === 'gun' ? 0.5 : 0.95);
         v.gun!.setFrame(this.turretFrame(u)).setPosition(u.x - (u.def.id === 'jeep' ? Math.cos(u.dir) * 5 : 0), u.y - 2 - (u.def.id === 'jeep' ? Math.sin(u.dir) * 5 : 0)).setRotation(u.aim).setDepth(u.y + 7);
-        if (u.moving) { if (Math.random() < 0.3) this.puff(u.x - Math.cos(u.dir) * 18, u.y - Math.sin(u.dir) * 18, w.def.biome === 'snow' ? 'dot' : 'dust', 0.5); this.snd('engine', u.x, u.y, 0.8); if (Math.random() < 0.5) this.decals.drawFrame('atlas', 'dot', u.x - 1, u.y + 8, 0.12, 0x302820); }
+        if (u.moving) { if (Math.random() < 0.3) this.puff(u.x - Math.cos(u.dir) * 18, u.y - Math.sin(u.dir) * 18, w.def.biome === 'snow' ? 'dot' : 'dust', 0.5); this.snd('engine', u.x, u.y, 0.8); if (u.def.veh.move === 'ground' && Math.random() < 0.5) this.decals.drawFrame('atlas', 'dot', u.x - 1, u.y + 8, 0.12, 0x302820); }
         if (u.hp < u.maxHp * 0.4 && Math.random() < 0.15) this.puff(u.x, u.y - 6, 'puff', 0.8);
         continue;
       }
-      const tower = u.tower >= 0 ? 44 : 0, [d, flip] = facing(u.aim), terr = w.terrainAt(u.x, u.y), wade = terr === T.SHALLOW && !w.propAt(u.x, u.y)?.def.bridge;
+      const tower = u.tower >= 0 ? 23 : 0, [d, flip] = facing(u.aim), terr = w.terrainAt(u.x, u.y), wade = terr === T.SHALLOW && !w.propAt(u.x, u.y)?.def.bridge;
       if (u.moving) v.step += dt * w.speedOf(u) * 0.15; else v.step = 0;
       const f = Math.floor(v.step) % 4, y = u.y - tower;
       v.body.setFrame(`${u.def.sprite}_${d}_${f}`).setFlipX(flip).setPosition(u.x, y + (wade ? 3 : 0)).setDepth(u.y + (tower ? 6 : 0)).setTint(u.burn > 0.2 && Math.random() < 0.5 ? 0xff9040 : 0xffffff);
       if (v.body.isCropped !== wade) { if (wade) v.body.setCrop(0, 0, 22, 23); else v.body.setCrop(); }
       const kick = u.cool > 0 && u.firing ? -1.5 : 0;
-      v.gun?.setFrame(WEAPONS[u.weapon]!.spriteId).setFlipY(Math.abs(u.aim) > Math.PI / 2 && Math.cos(u.aim) < 0).setRotation(u.aim).setPosition(u.x + Math.cos(u.aim) * (4 + kick), y - 9 + Math.sin(u.aim) * 3).setDepth(u.y + (tower ? 6 : 0) + (d >= 3 ? -0.5 : 0.5));
+      v.gun?.setFrame(WEAPONS[u.weapon]!.spriteId).setFlipY(Math.abs(u.aim) > Math.PI / 2 && Math.cos(u.aim) < 0).setRotation(u.aim).setPosition(u.x + Math.cos(u.aim) * (4 + kick), y - 9 + Math.sin(u.aim) * 3).setDepth(u.y + (tower ? 14 : 0) + (d >= 3 ? -0.5 : 0.5));
       v.shadow.setPosition(u.x, u.y).setVisible(!tower && !wade);
       v.ring?.setPosition(u.x, u.y).setScale(1).setTint(u.hp > 60 ? 0x80ff80 : u.hp > 30 ? 0xffe060 : 0xff6050);
       v.rank?.setPosition(u.x, u.y - 25).setDepth(u.y + 1);
@@ -306,7 +306,7 @@ export class MissionScene extends Phaser.Scene {
         const d = WEAPONS[e.s!]!, a = e.a!;
         this.snd(d.soundId, e.x, e.y, u?.team === 1 ? 0.65 : 0.9);
         if (d.projectileType === 'flame') break;
-        if (d.id !== 'ssmg') this.bit('muzzle', e.x + Math.cos(a) * 12, e.y - 9 - (u && u.tower >= 0 ? 44 : 0) + Math.sin(a) * 9, { life: 0.06, fade: false });
+        if (d.id !== 'ssmg') this.bit('muzzle', e.x + Math.cos(a) * 12, e.y - 9 - (u && u.tower >= 0 ? 23 : 0) + Math.sin(a) * 9, { life: 0.06, fade: false });
         for (const b of this.bits) if (b.on && b.life === 0.06) b.o.setRotation(a);
         if (d.projectileType === 'bullet' && Math.random() < 0.6) this.bit('shell', e.x - Math.cos(a) * 8, e.y, { z: 10, vz: 60, g: 300, vx: -Math.sin(a) * 30 + Math.random() * 10, vy: Math.cos(a) * 12, life: 1, spin: 14, fade: false, stain: 'shell' });
         if (d.projectileType === 'rocket') { for (let i = 0; i < 5; i++) this.puff(e.x - Math.cos(a) * 20, e.y - 8 - Math.sin(a) * 20, 'puff', 0.8); if (d.id === 'cannon') this.shake(30, e.x, e.y); }

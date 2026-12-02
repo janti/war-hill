@@ -6,6 +6,8 @@ import { TILE } from '../sim/nav.ts';
 import { markers, type ObjectiveState } from '../sim/objectives.ts';
 import { esc, sprite, type App } from './app.ts';
 
+const SHORT: Record<string, string> = { smg: 'SMG', rifle: 'Rifle', lmg: 'LMG', sniper: 'Sniper', ssmg: 'Quiet SMG', flamer: 'Flamer' };
+
 /** DOM overlay. Every field remembers its last value, so unchanged data never touches the DOM. */
 export class Hud {
   private el = document.createElement('div'); private memo = new Map<string, string>(); private s: MissionScene; private map: HTMLCanvasElement; private base: HTMLCanvasElement; private mapAt = 0; private nav = -1; private toastT = 0;
@@ -51,7 +53,7 @@ export class Hud {
       this.cls(`card${i}`, `card${sel.has(u.id) && u.alive ? ' on' : ''}${u.alive ? '' : ' dead'}${u.alive && u.hp < 35 ? ' low' : ''}`);
       this.width(`hp${i}`, u.hp / u.maxHp);
       const d = WEAPONS[u.weapon]!, v = u.inside ? w.unit(u.inside) : null;
-      this.set(`gun${i}`, !u.alive ? 'Killed in action' : v ? `${v.def.name} ${Math.ceil((v.hp / v.maxHp) * 100)}%` : u.reloadT > 0 ? `Reloading ${Math.round((1 - u.reloadT / (d.reloadTime * rankBonus(u.rank).reload)) * 100)}%` : d.displayName);
+      this.set(`gun${i}`, !u.alive ? 'Killed in action' : v ? `${v.def.name} ${Math.ceil((v.hp / v.maxHp) * 100)}%` : u.reloadT > 0 ? `Reloading ${Math.round((1 - u.reloadT / (d.reloadTime * rankBonus(u.rank).reload)) * 100)}%` : SHORT[d.id] ?? d.displayName);
       this.set(`ammo${i}`, !u.alive || v || u.reloadT > 0 ? '' : `${u.mag}/${d.reserve < 0 ? '∞' : u.reserve}`);
     });
     for (const k of SPECIALS) { this.set(`n_${k}`, String(w.specials[k])); this.cls(`sp_${k}`, `${w.special === k ? 'on' : ''}${w.specials[k] ? '' : ' none'}`); }

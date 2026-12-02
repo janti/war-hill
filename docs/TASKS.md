@@ -1,15 +1,9 @@
 # Tasks
-## [P0]
-- [ ] e2e: casualty -> debrief -> grave (click it) -> recruit replacement -> refresh -> same data -> next mission
-- [ ] e2e: refresh mid-mission restarts with survivors, the dead stay dead
-## [P1]
-- [ ] Unit tests for the sim: objectives, damage/armour, navigation after destruction, weapon table, graveSlots >= 150 without overlap, validateAll, bot wins
-- [ ] Fix the known defects in STATE.md
-- [ ] Look at one mission per biome in the browser; check vehicles, tower guards, flamethrower, smoke
-- [ ] Verify audio after the first click
+Done: P0 full-loop and refresh browser tests; P1 simulation tests, known defects, biome and vehicle inspection, audio unlock test; README; frame rate.
 ## [P2]
-- [ ] Mission length and balance from human play (m9 short; m11, m15-m18 hard)
-- [ ] Measure frame rate in m17/m18; the largest maps bake a big texture
-- [ ] README with controls, known limitations; final build and full test run
+- [ ] Human playtest: the bot needs 21-180 s per mission, the target for people is 3-8 min. Lengthen missions that feel short (m3, m9 first)
+- [ ] Balance by feel: bot win rates are lowest in m15, m16, m17 (about 35-45%)
+- [ ] Listen to music and effects; adjust levels
+- [ ] Firefox and WebKit runs (only Chromium is tested)
 ## [P3]
-- [ ] Optional extras from the original brief (daily challenges, cosmetics, more weather)
+- [ ] Daily challenges, cosmetics, more weather, accessibility options

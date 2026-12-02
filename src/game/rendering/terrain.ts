@@ -27,12 +27,14 @@ export function bakeTerrain(m: GameMap): HTMLCanvasElement {
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d')!, img = g.createImageData(W, H), d = new Uint32Array(img.data.buffer), id = new Uint8Array(W * H);
   const at = (x: number, y: number): number => m.terrain[Math.max(0, Math.min(m.h - 1, Math.floor(y / TILE))) * m.w + Math.max(0, Math.min(m.w - 1, Math.floor(x / TILE)))]!;
+  const paved = m.biome === 'urban' || m.biome === 'base';
   const wx = new Float32Array(Math.ceil(W / 4 + 1) * Math.ceil(H / 4 + 1)), wy = new Float32Array(wx.length), ww = Math.ceil(W / 4 + 1);
-  for (let y = 0; y * 4 <= H; y++) for (let x = 0; x < ww; x++) { wx[y * ww + x] = (smooth(x / 4, y / 4) - 0.5) * 30; wy[y * ww + x] = (smooth(x / 4 + 90, y / 4 + 50) - 0.5) * 30; }
+  for (let y = 0; y * 4 <= H; y++) for (let x = 0; x < ww; x++) { wx[y * ww + x] = (smooth(x / 9, y / 9) - 0.5) * 34; wy[y * ww + x] = (smooth(x / 9 + 90, y / 9 + 50) - 0.5) * 34; }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = (y >> 2) * ww + (x >> 2), raw = at(x, y);
-    // Concrete keeps straight edges.
-    id[y * W + x] = raw === T.FLOOR ? raw : ((t) => (t === T.FLOOR ? at(x, y) : t))(at(x + wx[i]!, y + wy[i]!));
+    // Concrete and paved streets keep straight edges.
+    const hard = (t: number): boolean => t === T.FLOOR || (paved && t === T.ROAD);
+    id[y * W + x] = hard(raw) ? raw : ((t) => (hard(t) ? raw : t))(at(x + wx[i]!, y + wy[i]!));
   }
   const rgb = (c: number): number => 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | (c >> 16);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
