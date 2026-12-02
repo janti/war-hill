@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { beginMission, fallen, fillSquad, finishMission, isOver, living, newCampaign, rankOf, recordDeath, recruitReplacements, toggleSquad, vacancies } from '../../src/game/campaign.ts';
 import { RANKS, rankBonus, rankForXp, rankPerks } from '../../src/game/data/ranks.ts';
-import { KEYS, loadCampaign, parse, saveCampaign, serialize, type Store } from '../../src/game/save.ts';
+import { currentSlot, importCampaign, KEYS, loadCampaign, parse, peekSlot, selectSlot, saveCampaign, serialize, type Store } from '../../src/game/save.ts';
 
 const start = (n = 3) => { const c = newCampaign('standard', 42); recruitReplacements(c, n); return c; };
 const die = (c: ReturnType<typeof start>, id: number) => recordDeath(c, id, 2, 'm1', 'First Day at Work');
@@ -126,6 +126,25 @@ describe('saves', () => {
     expect(s.d.get(KEYS.corrupt)).toBe('{broken');
     s.d.delete(KEYS.backup);
     expect(loadCampaign(s).campaign).toBeNull();
+  });
+  it('keeps three slots apart; old saves are slot 1', () => {
+    const s = mem(), a = start(2), b = start(3);
+    saveCampaign(s, a);
+    expect([currentSlot(s), peekSlot(s, 1)?.soldiers.length, peekSlot(s, 2)]).toEqual([1, 2, null]);
+    saveCampaign(s, b, 2);
+    selectSlot(s, 2);
+    expect([currentSlot(s), loadCampaign(s).campaign!.soldiers.length, loadCampaign(s, 2).campaign!.soldiers.length]).toEqual([2, 2, 3]);
+    s.d.set('warhill.save.2', 'junk');
+    expect(loadCampaign(s, 2).campaign).toBeNull();
+    expect(loadCampaign(s, 1).campaign).toEqual(a);
+    s.d.set('warhill.slot', '99');
+    expect(currentSlot(s)).toBe(1);
+  });
+  it('imports what it exports and refuses everything else', () => {
+    const c = start(3);
+    die(c, 1);
+    expect(importCampaign(serialize(c))).toEqual(c);
+    for (const bad of ['', '[]', '{}', 'MZ\u0000', JSON.stringify({ version: 99, campaign: c }), JSON.stringify({ version: 3, campaign: { ...c, mission: 999 } }), JSON.stringify({ version: 3, campaign: { ...c, difficulty: 'toString' } }), ' '.repeat(2_000_001)]) expect(importCampaign(bad)).toBeNull();
   });
   it('rejects duplicated soldiers and graves', () => {
     const c = start();

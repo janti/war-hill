@@ -59,4 +59,5 @@ Standalone PC game for Windows x64: installer and single-file portable exe. Star
 
 ## Saves
 Versioned LocalStorage, validated, previous save kept as backup, corrupted data preserved under another key.
+Three slots (slot 1 = original keys, so old saves stay). Export writes the save as a JSON file; import validates and migrates it like a normal save, asks before replacing, and refuses anything else.
 Active-mission policy: participants and confirmed deaths persist immediately. Closing the browser mid-mission restarts that mission with the surviving participants; unconfirmed kills are lost; nothing is duplicated.

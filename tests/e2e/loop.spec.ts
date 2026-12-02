@@ -116,6 +116,45 @@ test('title screen: the photo shrinks, the song plays and fades out', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('save slots, export and import', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/#hill');
+  await page.click('[data-a=new]');
+  await page.click('[data-v=standard]');
+  await page.click('[data-a=recruit]');
+  await page.click('[data-a=slots]');
+  const down = page.waitForEvent('download');
+  await page.click('[data-slot="1"] [data-a=export]');
+  const file = test.info().outputPath('campaign.json');
+  await (await down).saveAs(file);
+  await page.click('[data-slot="2"] [data-a=newin]');
+  await page.click('[data-v=grinder]');
+  await expect(page.locator('[data-recruits]')).toHaveText('60');
+  await page.reload();
+  await expect(page.locator('[data-recruits]')).toHaveText('60'); // remembers the slot
+  const load = async (n: number, path: string | { name: string; mimeType: string; buffer: Buffer }): Promise<void> => {
+    await page.click('#menu [data-a=slots]');
+    const chooser = page.waitForEvent('filechooser');
+    await page.click(`[data-slot="${n}"] [data-a=import]`);
+    await (await chooser).setFiles(path as string);
+  };
+  await load(3, file); // empty slot: no question asked
+  await expect(page.locator('[data-recruits]')).toHaveText('98');
+  await load(2, { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nonsense') });
+  await expect(page.locator('[data-panel=badimport]')).toBeVisible();
+  await page.click('[data-panel=badimport] [data-a=slots]');
+  await expect(page.locator('[data-slot="2"]')).toContainText('Meat Grinder');
+  await page.screenshot({ path: 'test-results/slots.png' });
+  await page.click('[data-a=close]');
+  await load(2, file);
+  await expect(page.locator('[data-panel=confirmimport]')).toBeVisible();
+  await page.click('[data-panel=confirmimport] [data-a=slots]');
+  await page.click('[data-slot="2"] [data-a=load]');
+  await expect(page.locator('[data-recruits]')).toHaveText('60'); // cancelled, untouched
+  expect(errors).toEqual([]);
+});
+
 test('X and G are separate weapons', async ({ page }) => {
   await begin(page);
   await wh(page, '(() => { w.specials.rocket = 1; w.specials.grenade = 2; w.special = "rocket"; w.units.filter(u => u.team === 1).forEach(u => { u.x = 20; u.y = 20; }); })()');

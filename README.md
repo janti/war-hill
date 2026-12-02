@@ -89,6 +89,7 @@ Open http://localhost:5199.
 
 ## Good to know
 
+- **Three campaigns.** Pick a slot under Campaigns. Export a campaign to a file to back it up or move it to another computer, then import it there.
 - **Saves are automatic.** Deaths are written at once. If you quit during a mission, it restarts with the survivors. The Windows game keeps its saves in `%APPDATA%\War Hill`, separate from the browser.
 - **Blood** is on by default and can be turned down or off in the settings.
 - **Mouse and keyboard only.** There are no touch controls.

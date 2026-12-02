@@ -7,7 +7,7 @@ import { insignia, rankPerks, RANKS } from '../data/ranks.ts';
 import { rating, REMARKS, SMALL_PRINT } from '../data/text.ts';
 import { PRIMARIES, SPECIALS, WEAPONS } from '../data/weapons.ts';
 import { CROSS_NAMES, crossTier, graveFrame } from '../graves.ts';
-import { loadCampaign, loadSettings, saveCampaign, saveSettings, type Settings } from '../save.ts';
+import { currentSlot, importCampaign, loadCampaign, loadSettings, MAX_IMPORT, peekSlot, saveCampaign, saveSettings, selectSlot, serialize, SLOTS, type Settings, type Slot } from '../save.ts';
 import type { HillScene } from '../scenes/hill.ts';
 import type { MissionData, MissionScene } from '../scenes/mission.ts';
 import type { Unit, World } from '../sim/world.ts';
@@ -32,7 +32,8 @@ export class App {
     atlas = (game.cache.json.get('atlasData') as { frames: typeof atlas }).frames;
     this.root = document.getElementById('ui')!;
     document.documentElement.style.setProperty('--atlas', `url("${new URL('assets/atlas.png', document.baseURI).href}")`);
-    const r = loadCampaign(localStorage);
+    this.slot = currentSlot(localStorage);
+    const r = loadCampaign(localStorage, this.slot);
     this.campaign = r.campaign;
     audio.apply(this.settings);
     const unlock = (): void => audio.unlock();
@@ -67,7 +68,50 @@ export class App {
     this.notice = null;
     if (r.notice) this.panel('notice', `<h2>About your save</h2><p>${esc(r.notice)}</p>${this.close()}`);
   }
-  private save(): void { if (this.campaign && !saveCampaign(localStorage, this.campaign)) console.warn('Saving failed'); }
+  private slot: Slot = 1; /** Where a new or imported campaign goes. */ private target: Slot = 1; private incoming: Campaign | null = null;
+  /** Switch to a slot and rebuild the station from its data. */
+  private openSlot(n: Slot): void {
+    this.slot = n; selectSlot(localStorage, n);
+    const r = loadCampaign(localStorage, n);
+    this.campaign = r.campaign; this.freshGraves.clear();
+    this.drop('panel', 'grave');
+    this.game.scene.stop('hill'); this.game.scene.start('hill');
+    this.hillMenu();
+    if (r.notice) this.panel('notice', `<h2>About your save</h2><p>${esc(r.notice)}</p>${this.close()}`);
+  }
+  private summary(c: Campaign): string { return `${DIFFICULTIES[c.difficulty].name}, ${c.mission >= MISSIONS.length ? 'won' : isOver(c) ? 'over' : `mission ${c.mission + 1} of ${MISSIONS.length}`}. ${living(c).length} active, ${fallen(c).length} fallen, ${c.recruits} waiting.`; }
+  private slotsPanel(): void {
+    this.panel('slots', `<h2>Campaigns</h2><p>Three hills, three sets of regrets. Everything saves by itself.</p><ul class="roster">${SLOTS.map((n) => {
+      const c = n === this.slot ? this.campaign : peekSlot(localStorage, n), b = (a: string, t: string): string => `<button data-a="${a}" data-v="${n}">${t}</button>`;
+      return `<li class="${n === this.slot ? 'on' : ''}" data-slot="${n}"><div><b>Slot ${n}${n === this.slot ? ' (in use)' : ''}</b><small>${c ? this.summary(c) : 'Empty. Suspiciously peaceful.'}</small></div>${c && n !== this.slot ? b('load', 'Play') : ''}${c ? b('export', 'Export') : b('newin', 'New')}${b('import', 'Import')}</li>`;
+    }).join('')}</ul>${this.close()}`, true);
+  }
+  private exportSlot(n: Slot): void {
+    const c = n === this.slot ? this.campaign : peekSlot(localStorage, n);
+    if (!c) return;
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([serialize(c)], { type: 'application/json' }));
+    a.href = url; a.download = `war-hill-slot${n}-mission${Math.min(c.mission + 1, MISSIONS.length)}.json`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  private chooseFile(n: Slot): void {
+    const i = document.createElement('input');
+    i.type = 'file'; i.accept = '.json,application/json'; i.id = 'importfile'; i.hidden = true;
+    document.getElementById('importfile')?.remove();
+    this.root.append(i);
+    i.onchange = async () => {
+      const f = i.files?.[0];
+      i.remove();
+      if (!f) return;
+      const c = f.size > MAX_IMPORT ? null : importCampaign(await f.text()), old = n === this.slot ? this.campaign : peekSlot(localStorage, n);
+      if (!c) { this.panel('badimport', `<h2>That is not a campaign</h2><p>The file is damaged, or it belongs to something else. Nothing was changed.</p><footer><button data-a="slots">Back</button></footer>`); return; }
+      this.target = n; this.incoming = c;
+      if (!old) { this.act('doimport', ''); return; }
+      this.panel('confirmimport', `<h2>Replace slot ${n}?</h2><p>Now: ${this.summary(old)}</p><p>File: ${this.summary(c)}</p><p class="warn">The campaign in slot ${n} will be gone for good. Export it first if you care.</p><footer><button data-a="slots">Cancel</button><button data-a="doimport" class="hot">Replace</button></footer>`);
+    };
+    i.click();
+  }
+  private save(): void { if (this.campaign && !saveCampaign(localStorage, this.campaign, this.slot)) console.warn('Saving failed'); }
   private hill(): HillScene { return this.game.scene.getScene('hill') as HillScene; }
   private mission(): MissionScene { return this.game.scene.getScene('mission') as MissionScene; }
   private next(): (typeof MISSIONS)[number] | undefined { return MISSIONS[this.campaign?.mission ?? 0]; }
@@ -86,7 +130,7 @@ export class App {
     const c = this.campaign, n = this.next(), won = !!c && c.mission >= MISSIONS.length, over = !!c && isOver(c), gap = c && n && !c.active ? vacancies(c, n.squad) : 0, b = (a: string, t: string, cls = '', off = false): string => `<button data-a="${a}" class="${cls}"${off ? ' disabled' : ''}>${t}</button>`;
     this.layer('menu').innerHTML = `<header><h1>WAR HILL</h1><p>Small squads. Big trouble.</p></header><nav>
       ${c && !won && !over ? (gap ? b('recruit', `Recruit ${gap}`, 'hot') : b(c.active ? 'continue' : 'brief', c.active ? 'Continue' : c.mission || c.stats.attempts ? 'Next Mission' : 'First Mission', 'hot')) : ''}
-      ${b('new', 'New Campaign', c && !over && !won ? '' : 'hot')}${b('barracks', 'Barracks', '', !c || !living(c).length)}${b('memorial', 'Memorial', '', !c)}${b('settings', 'Settings')}${b('credits', 'Credits')}${DESKTOP ? b('askquit', 'Quit') : ''}</nav>
+      ${b('new', 'New Campaign', c && !over && !won ? '' : 'hot')}${b('slots', 'Campaigns')}${b('barracks', 'Barracks', '', !c || !living(c).length)}${b('memorial', 'Memorial', '', !c)}${b('settings', 'Settings')}${b('credits', 'Credits')}${DESKTOP ? b('askquit', 'Quit') : ''}</nav>
       ${c ? `<aside><dl><dt>Active soldiers</dt><dd>${living(c).length}</dd><dt>Veterans</dt><dd>${living(c).filter((s) => s.survived > 0).length}</dd><dt>Fallen</dt><dd>${fallen(c).length}</dd><dt>Recruits waiting</dt><dd data-recruits>${c.recruits}</dd><dt>Missions</dt><dd>${Math.min(c.mission, MISSIONS.length)} / ${MISSIONS.length}</dd></dl>
       <p>${won ? `You went home. ${fallen(c).length} did not.` : over ? 'Nobody left to send. The hill is full and the platform is empty.' : `${DIFFICULTIES[c.difficulty].name}. Next: ${esc(n!.name)}.`}</p></aside>` : '<aside><p>The terraces are empty and the next train is on time. Start a campaign.</p></aside>'}`;
   }
@@ -102,9 +146,15 @@ export class App {
     switch (a) {
       case 'close': this.drop('panel'); if (this.game.scene.isActive('hill')) this.hillMenu(); else if (this.game.scene.isActive('title')) this.titleMenu(); else if (this.game.scene.isActive('mission')) this.showPause(true); break;
       case 'closeGrave': this.closeGrave(); break;
-      case 'new': this.panel('new', `<h2>New campaign</h2>${c && !isOver(c) && c.mission < MISSIONS.length ? '<p class="warn">This ends your current campaign. Its soldiers and its hill are gone for good.</p>' : '<p>Pick how the paperwork should go.</p>'}<div class="picks">${Object.values(DIFFICULTIES).map((d) => `<button data-a="create" data-v="${d.id}"><b>${d.name}</b><small>${d.blurb}</small></button>`).join('')}</div>${this.close('Cancel')}`); break;
+      case 'slots': this.slotsPanel(); break;
+      case 'load': this.openSlot(Number(v) as Slot); break;
+      case 'export': this.exportSlot(Number(v) as Slot); break;
+      case 'import': this.chooseFile(Number(v) as Slot); break;
+      case 'doimport': if (this.incoming) { saveCampaign(localStorage, this.incoming, this.target); this.incoming = null; this.openSlot(this.target); } break;
+      case 'newin': case 'new': this.target = a === 'newin' ? (Number(v) as Slot) : this.slot; this.panel('new', `<h2>New campaign in slot ${this.target}</h2>${a === 'new' && c && !isOver(c) && c.mission < MISSIONS.length ? '<p class="warn">This ends your current campaign. Its soldiers and its hill are gone for good. <button data-a="slots">Use another slot</button></p>' : '<p>Pick how the paperwork should go.</p>'}<div class="picks">${Object.values(DIFFICULTIES).map((d) => `<button data-a="create" data-v="${d.id}"><b>${d.name}</b><small>${d.blurb}</small></button>`).join('')}</div>${this.close('Cancel')}`); break;
       case 'create':
-        this.campaign = newCampaign(v as DifficultyId, Math.floor(Math.random() * 1e9)); this.save(); this.hill().syncGraves(); this.hill().syncQueue(); this.drop('panel'); this.hillMenu(); break;
+        if (this.target !== this.slot) this.openSlot(this.target);
+        this.campaign = newCampaign(v as DifficultyId, Math.floor(Math.random() * 1e9)); this.save(); if (!this.game.scene.isActive('hill')) { this.drop('panel'); this.hillMenu(); break; } this.hill().syncGraves(); this.hill().syncQueue(); this.drop('panel'); this.hillMenu(); break;
       case 'recruit': if (c) { recruitReplacements(c, this.next()!.squad); this.save(); this.hill().syncQueue(); this.hillMenu(); } break;
       case 'brief': case 'continue': this.briefing(); break;
       case 'launch': this.launch(); break;

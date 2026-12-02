@@ -6,8 +6,8 @@ CURRENT WORK ITEM: none.
 NEXT ACTION: top of docs/TASKS.md.
 RELEVANT FILES: src/game/sim (rules), src/game/scenes, src/game/ui/app.ts, scripts/balance.ts (bot report), scripts/tour.ts and scripts/hill-shots.ts (screenshots).
 KNOWN DEFECTS: none known. Audio runs (context state checked) but nobody has judged it by ear.
-TEST STATUS: 80 unit tests, 7 browser tests, 1 desktop test, 22/22 missions valid. The bot finishes every mission on at least one of 14 seeds.
+TEST STATUS: 82 unit tests, 8 browser tests, 1 desktop test, 22/22 missions valid. The bot finishes every mission on at least one of 14 seeds.
 PERFORMANCE: 1920x1080, Intel UHD, headless Chromium: 127 fps in m17, 145 fps in m4 and m13, 144 fps on the hill with 130 graves. Game script up to about 2 ms per frame.
 BLOCKERS: none.
-DESKTOP: release/ (not in git) holds War-Hill-Setup-1.9.0.exe and War-Hill-Portable-1.9.0.exe. Packaged game tested: full screen, start, play, quit prompt, save after restart, quit, no outside requests. Portable exe opened and closed cleanly. The installer itself has not been run. Unsigned.
+DESKTOP: release/ (not in git) holds War-Hill-Setup-1.10.0.exe and War-Hill-Portable-1.10.0.exe. Packaged game tested: full screen, start, play, quit prompt, save after restart, quit, no outside requests. Portable exe opened and closed cleanly. The installer itself has not been run. Unsigned.
 NOTES: e2e uses port 5197 and wipes test-results/ (temporary scripts go to .tmp/), tour 5198, `npm run dev` 5199 (the user plays there; do not kill it). Very long Bash heredocs fail on this machine: use Write.

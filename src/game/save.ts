@@ -1,10 +1,21 @@
 import { DIFFICULTIES } from './data/difficulty.ts';
-import { OPENING_MISSIONS } from './data/missions.ts';
+import { MISSIONS, OPENING_MISSIONS } from './data/missions.ts';
 import { WEAPONS } from './data/weapons.ts';
 import type { Campaign, Soldier } from './campaign.ts';
 
 export const SAVE_VERSION = 3;
-export const KEYS = { save: 'warhill.save', backup: 'warhill.save.prev', corrupt: 'warhill.save.corrupt', settings: 'warhill.settings' } as const;
+export const KEYS = { save: 'warhill.save', backup: 'warhill.save.prev', corrupt: 'warhill.save.corrupt', settings: 'warhill.settings', slot: 'warhill.slot' } as const;
+/** Slot 1 uses the original keys, so campaigns from before the slots simply are in slot 1. */
+export const SLOTS = [1, 2, 3] as const;
+export type Slot = (typeof SLOTS)[number];
+const slotKeys = (n: Slot): { save: string; backup: string; corrupt: string } => { const s = n === 1 ? '' : `.${n}`; return { save: KEYS.save + s, backup: KEYS.backup + s, corrupt: KEYS.corrupt + s }; };
+export function currentSlot(store: Store): Slot { try { return SLOTS.find((n) => String(n) === store.getItem(KEYS.slot)) ?? 1; } catch { return 1; } }
+export function selectSlot(store: Store, n: Slot): void { try { store.setItem(KEYS.slot, String(n)); } catch { /* not fatal */ } }
+/** A look into a slot without repairing or copying anything. */
+export function peekSlot(store: Store, n: Slot): Campaign | null { try { const raw = store.getItem(slotKeys(n).save); return raw ? parse(raw) : null; } catch { return null; } }
+/** Exported files are the save itself; imports pass the same validation and migrations. */
+export const MAX_IMPORT = 2_000_000;
+export const importCampaign = (text: string): Campaign | null => (text.length > MAX_IMPORT ? null : parse(text));
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export interface LoadResult { campaign: Campaign | null; notice: string | null }
 
@@ -22,7 +33,7 @@ function validSoldier(s: unknown): s is Soldier {
 export function validateCampaign(c: unknown): c is Campaign {
   if (!obj(c)) return false;
   if (typeof c.id !== 'string' || typeof c.difficulty !== 'string' || !Object.hasOwn(DIFFICULTIES, c.difficulty)) return false;
-  if (!int(c.seed) || !int(c.mission) || !int(c.recruits) || !int(c.nextId, 1) || !int(c.nextRun, 1)) return false;
+  if (!int(c.seed) || !int(c.mission) || c.mission > MISSIONS.length || !int(c.recruits) || !int(c.nextId, 1) || !int(c.nextRun, 1)) return false;
   if (!Array.isArray(c.soldiers) || !c.soldiers.every(validSoldier)) return false;
   const list = c.soldiers as Soldier[];
   if (new Set(list.map((s) => s.id)).size !== list.length || list.some((s) => s.id >= (c.nextId as number))) return false;
@@ -56,24 +67,26 @@ export function parse(raw: string): Campaign | null {
   return validateCampaign(c) ? c : null;
 }
 
-export function saveCampaign(store: Store, c: Campaign): boolean {
+export function saveCampaign(store: Store, c: Campaign, slot: Slot = 1): boolean {
+  const k = slotKeys(slot);
   try {
-    const next = serialize(c), prev = store.getItem(KEYS.save);
+    const next = serialize(c), prev = store.getItem(k.save);
     if (prev === next) return true;
-    if (prev && parse(prev)) store.setItem(KEYS.backup, prev);
-    store.setItem(KEYS.save, next);
+    if (prev && parse(prev)) store.setItem(k.backup, prev);
+    store.setItem(k.save, next);
     return true;
   } catch { return false; }
 }
 
-export function loadCampaign(store: Store): LoadResult {
+export function loadCampaign(store: Store, slot: Slot = 1): LoadResult {
+  const k = slotKeys(slot);
   let raw: string | null = null;
-  try { raw = store.getItem(KEYS.save); } catch { return { campaign: null, notice: 'This browser blocks storage. Progress will not be saved.' }; }
+  try { raw = store.getItem(k.save); } catch { return { campaign: null, notice: 'This browser blocks storage. Progress will not be saved.' }; }
   if (!raw) return { campaign: null, notice: null };
   const c = parse(raw);
   if (c) return { campaign: c, notice: null };
-  try { store.setItem(KEYS.corrupt, raw); } catch { /* storage full: the original is still under the save key */ }
-  const prev = store.getItem(KEYS.backup), old = prev ? parse(prev) : null;
+  try { store.setItem(k.corrupt, raw); } catch { /* storage full: the original is still under the save key */ }
+  const prev = store.getItem(k.backup), old = prev ? parse(prev) : null;
   return old
     ? { campaign: old, notice: 'The save was damaged. The previous save was restored; the damaged one was kept.' }
     : { campaign: null, notice: 'The save was damaged and could not be read. A copy was kept.' };
