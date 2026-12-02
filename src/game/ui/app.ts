@@ -36,6 +36,14 @@ export class App {
     this.campaign = r.campaign;
     audio.apply(this.settings);
     const unlock = (): void => audio.unlock();
+    if (DESKTOP) {
+      const x = document.createElement('button');
+      x.id = 'quitx'; x.textContent = '✕'; x.title = 'Quit (Ctrl+Q)'; x.dataset.a = 'askquit';
+      this.root.append(x);
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.code === 'KeyQ') { e.preventDefault(); this.askQuit(); } else if (e.code === 'Escape' && !e.repeat && this.game.scene.isActive('hill')) { if (document.getElementById('panel')) this.act('close', ''); else this.askQuit(); }
+      });
+    }
     window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
     this.root.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && !(b as HTMLButtonElement).disabled) { audio.play('click'); this.act(b.dataset.a!, b.dataset.v ?? ''); } });
     this.root.addEventListener('input', (e) => { const i = e.target as HTMLInputElement; if (i.dataset.s) this.setting(i.dataset.s as keyof Settings, i.type === 'checkbox' ? i.checked : Number(i.value)); });
@@ -61,7 +69,7 @@ export class App {
     const c = this.campaign, n = this.next(), won = !!c && c.mission >= MISSIONS.length, over = !!c && isOver(c), gap = c && n && !c.active ? vacancies(c, n.squad) : 0, b = (a: string, t: string, cls = '', off = false): string => `<button data-a="${a}" class="${cls}"${off ? ' disabled' : ''}>${t}</button>`;
     this.layer('menu').innerHTML = `<header><h1>WAR HILL</h1><p>Small squads. Big trouble.</p></header><nav>
       ${c && !won && !over ? (gap ? b('recruit', `Recruit ${gap}`, 'hot') : b(c.active ? 'continue' : 'brief', c.active ? 'Continue' : c.mission || c.stats.attempts ? 'Next Mission' : 'First Mission', 'hot')) : ''}
-      ${b('new', 'New Campaign', c && !over && !won ? '' : 'hot')}${b('barracks', 'Barracks', '', !c || !living(c).length)}${b('memorial', 'Memorial', '', !c)}${b('settings', 'Settings')}${b('credits', 'Credits')}${DESKTOP ? b('quit', 'Quit') : ''}</nav>
+      ${b('new', 'New Campaign', c && !over && !won ? '' : 'hot')}${b('barracks', 'Barracks', '', !c || !living(c).length)}${b('memorial', 'Memorial', '', !c)}${b('settings', 'Settings')}${b('credits', 'Credits')}${DESKTOP ? b('askquit', 'Quit') : ''}</nav>
       ${c ? `<aside><dl><dt>Active soldiers</dt><dd>${living(c).length}</dd><dt>Veterans</dt><dd>${living(c).filter((s) => s.survived > 0).length}</dd><dt>Fallen</dt><dd>${fallen(c).length}</dd><dt>Recruits waiting</dt><dd data-recruits>${c.recruits}</dd><dt>Missions</dt><dd>${Math.min(c.mission, MISSIONS.length)} / ${MISSIONS.length}</dd></dl>
       <p>${won ? `You went home. ${fallen(c).length} did not.` : over ? 'Nobody left to send. The hill is full and the platform is empty.' : `${DIFFICULTIES[c.difficulty].name}. Next: ${esc(n!.name)}.`}</p></aside>` : '<aside><p>The terraces are empty and the next train is on time. Start a campaign.</p></aside>'}`;
   }
@@ -90,6 +98,7 @@ export class App {
       case 'settings': this.settingsPanel(); break;
       case 'credits': this.panel('credits', '<h2>Credits</h2><p>A love letter to small pixel soldiers of the early nineties. All art, music, maps and bad jokes are original and made of code.</p><p>No actual paperwork was harmed.</p><p><small>Return tickets are non-refundable. Also non-existent.</small></p><p><small>Third-party licences: THIRD_PARTY_NOTICES.txt</small></p>' + this.close()); break;
       case 'quit': window.close(); break;
+      case 'askquit': this.askQuit(); break;
       case 'resume': this.mission().setPaused(false); break;
       case 'retreat': this.drop('panel'); this.mission().retreat(); break;
       case 'tohill': this.drop('panel', 'menu'); this.game.scene.stop('mission'); this.game.scene.start('hill'); this.hillMenu(); break;
@@ -109,7 +118,7 @@ export class App {
     const s = this.settings, r = (k: keyof Settings, t: string, max = 1): string => `<label>${t}<input type="range" min="0" max="${max}" step="0.05" value="${String(s[k])}" data-s="${k}"></label>`, x = (k: keyof Settings, t: string): string => `<label>${t}<input type="checkbox" data-s="${k}"${s[k] ? ' checked' : ''}></label>`;
     this.panel('settings', `<h2>Settings</h2><div class="form">${r('master', 'Master volume')}${r('music', 'Music')}${r('effects', 'Effects')}${x('mute', 'Mute everything')}${r('blood', 'Blood', 2)}${x('shake', 'Screen shake')}</div>${this.controls()}${this.close()}`);
   }
-  private controls(): string { return '<details><summary>Controls</summary><table>' + [['Left mouse', 'Move'], ['Right mouse', 'Fire, hold to keep firing'], ['X', 'Rocket launcher'], ['G', 'Hand grenade'], ['C, V, B', 'Grenade launcher, smoke, mine'], ['Both buttons or Shift+right', 'Selected special (yellow frame)'], ['1-5, Q', 'Pick a soldier, whole squad'], ['T', 'Change the selected special'], ['E, R', 'Swap gun, reload'], ['F', 'Use or take'], ['WASD, Space, wheel', 'Camera, centre, zoom'], ['Esc', 'Pause'], ...(DESKTOP ? [['F11', 'Full screen']] : [])].map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('') + '</table></details>'; }
+  private controls(): string { return '<details><summary>Controls</summary><table>' + [['Left mouse', 'Move'], ['Right mouse', 'Fire, hold to keep firing'], ['X', 'Rocket launcher'], ['G', 'Hand grenade'], ['C, V, B', 'Grenade launcher, smoke, mine'], ['Both buttons or Shift+right', 'Selected special (yellow frame)'], ['1-5, Q', 'Pick a soldier, whole squad'], ['T', 'Change the selected special'], ['E, R', 'Swap gun, reload'], ['F', 'Use or take'], ['WASD, Space, wheel', 'Camera, centre, zoom'], ['Esc', 'Pause'], ...(DESKTOP ? [['F11', 'Full screen or window'], ['Ctrl+Q', 'Quit']] : [])].map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('') + '</table></details>'; }
 
   // --- mission lifecycle ------------------------------------------------------------------------------
   private briefing(): void {
@@ -130,9 +139,15 @@ export class App {
     const data: MissionData = { index: run.mission, seed: run.runId, squad: run.participants.map((id) => { const s = soldier(c, id)!; return { soldierId: id, weapon: s.weapon, rank: rankOf(s) }; }) };
     this.game.scene.start('mission', data);
   }
+  /** Every way out of the desktop game ends here, so nobody leaves a mission by accident. */
+  private askQuit(): void {
+    const run = this.game.scene.isActive('mission');
+    if (run) { const m = this.mission(); if (!m.paused) m.setPaused(true); }
+    this.panel('quit', `<h2>Quit War Hill?</h2><p>${run ? 'Your campaign is saved. This mission restarts with the survivors next time.' : 'Your campaign is saved. The recruits will wait. They have no choice.'}</p><footer><button data-a="close">Keep playing</button><button data-a="quit" class="hot">Quit</button></footer>`);
+  }
   /** Written to storage at once: a refresh cannot bring anybody back. */
   soldierDied(u: Unit, w: World): void { if (recordDeath(this.campaign!, u.soldierId, u.kills, w.def.id, w.def.name)) { this.freshGraves.add(u.soldierId); this.save(); } }
-  showPause(on: boolean): void { if (on) this.panel('pause', `<h2>Paused</h2><p>The enemy has agreed to wait.</p><footer><button data-a="resume" class="hot">Resume</button><button data-a="settings">Settings</button><button data-a="retreat">Retreat</button></footer>${this.controls()}`); else this.drop('panel'); }
+  showPause(on: boolean): void { if (on) this.panel('pause', `<h2>Paused</h2><p>The enemy has agreed to wait.</p><footer><button data-a="resume" class="hot">Resume</button><button data-a="settings">Settings</button><button data-a="retreat">Retreat</button>${DESKTOP ? '<button data-a="askquit">Quit game</button>' : ''}</footer>${this.controls()}`); else this.drop('panel'); }
   missionEnded(w: World): void {
     const c = this.campaign!, kills: Record<number, number> = {};
     for (const u of w.units) if (u.soldierId) kills[u.soldierId] = u.kills;

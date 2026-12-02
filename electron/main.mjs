@@ -13,10 +13,10 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 let win = null;
 function open() {
   win = new BrowserWindow({
-    width: 1280, height: 720, minWidth: 960, minHeight: 540, useContentSize: true, show: false, backgroundColor: '#4c6478', title: 'War Hill',
+    width: 1280, height: 720, minWidth: 960, minHeight: 540, useContentSize: true, show: false, fullscreen: true, autoHideMenuBar: true, backgroundColor: '#4c6478', title: 'War Hill',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, devTools: !app.isPackaged },
   });
-  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  win.once('ready-to-show', () => { win.show(); win.focus(); });
   win.on('closed', () => { win = null; });
   win.webContents.on('before-input-event', (e, i) => {
     if (i.type !== 'keyDown' || i.isAutoRepeat) return;

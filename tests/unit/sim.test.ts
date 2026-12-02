@@ -150,6 +150,20 @@ describe('damage', () => {
     expect(a.hp).toBeLessThan(60);
     expect(500 - e.hp).toBeGreaterThan(100 - a.hp);
   });
+  it('bodies hop when shot, do not stop bullets and earn nothing', () => {
+    const w = world({}, undefined, 'rifle', 1), u = w.players()[0]!, dead = dummy(w, 'infantry', 5, 8), behind = dummy(w, 'infantry', 8, 8);
+    w.kill(dead, 0, 0);
+    run(w, 0.5);
+    const x = dead.x, kills = u.kills;
+    w.events.length = 0;
+    for (let i = 0; i < 240 && behind.alive; i++) { w.setFire([u.id], behind.x, behind.y, true); w.step(); }
+    expect(w.events.filter((e) => e.t === 'jolt' && e.id === dead.id).length).toBeGreaterThan(1);
+    expect(dead.x).toBeGreaterThan(x);
+    expect([behind.alive, dead.alive, u.kills]).toEqual([false, false, kills + 1]);
+    w.events.length = 0;
+    w.explode(dead.x + 10, dead.y, 50, 50, 0);
+    expect(w.events.some((e) => e.t === 'jolt' && e.n! > 3)).toBe(true);
+  });
   it('barrels chain', () => {
     const w = world({ props: [{ type: 'barrel', x: 14, y: 8, n: 4 }] });
     w.damageProp(w.map.props[0]!, 99, 0);

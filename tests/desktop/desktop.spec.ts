@@ -20,7 +20,8 @@ test('packaged game starts, plays and keeps its save after a restart', async () 
   await a.page.click('[data-v=standard]');
   await a.page.click('[data-a=recruit]');
   await expect(a.page.locator('[data-recruits]')).toHaveText('98');
-  await expect(a.page.locator('[data-a=quit]')).toBeVisible();
+  await expect(a.page.locator('#menu [data-a=askquit]')).toBeVisible();
+  expect(await a.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isFullScreen())).toBe(true);
   await a.page.waitForTimeout(1200);
   await a.page.screenshot({ path: 'test-results/desktop-hill.png' });
   await a.page.click('[data-a=brief]');
@@ -28,13 +29,19 @@ test('packaged game starts, plays and keeps its save after a restart', async () 
   await expect(a.page.locator('#hud .card')).toHaveCount(2);
   await a.page.waitForTimeout(1000);
   await a.page.screenshot({ path: 'test-results/desktop-mission.png' });
+  await a.page.keyboard.press('Escape');
+  await a.page.click('[data-panel=pause] [data-a=askquit]');
+  await expect(a.page.locator('[data-panel=quit]')).toBeVisible();
+  await a.page.click('[data-panel=quit] [data-a=close]');
+  await expect(a.page.locator('[data-panel=pause]')).toBeVisible();
   await a.app.close();
 
   const b = await start();
   await expect(b.page.locator('[data-recruits]')).toHaveText('98');
   await expect(b.page.locator('[data-a=continue]')).toBeVisible();
   const closed = b.app.waitForEvent('close');
-  await b.page.click('[data-a=quit]').catch(() => undefined); // the window may vanish before the click resolves
+  await b.page.click('#quitx');
+  await b.page.click('[data-panel=quit] [data-a=quit]').catch(() => undefined); // the window may vanish before the click resolves
   await closed;
   expect([errors, outside]).toEqual([[], []]);
 });

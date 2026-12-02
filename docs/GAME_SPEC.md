@@ -22,6 +22,9 @@ SMG, assault rifle, shotgun, LMG, sniper, pistol, suppressed SMG, rocket launche
 ## Enemies
 FSM: idle patrol alert chase attack reposition retreat dead. Infantry, machine gunner, grenadier, sniper, rocket soldier, officer, tower guard, mounted gun, light armour, tank. Sight + line of sight, hearing; no omniscience.
 
+## Bodies and shouts
+Enemies shout when they die (synthesised, different pitch each time). Bodies hop and flail when hit by bullets or blasts, slide a little, never stop bullets and give no experience. The newest 50 stay loose, older ones become part of the ground. Blood follows the blood setting.
+
 ## World
 Biomes: jungle, desert, snow, countryside, urban, base. Shared tiles and destructibles (huts, fences, sandbags, barrels with chain reactions, vehicles, bridges, towers, walls, small trees). Destruction updates navigation.
 Vehicles: jeep, light armour, motorboat, tank; arcade handling.
@@ -49,7 +52,7 @@ Squad: t1-t3 = 2, typical 3-4, max 5. One-line humorous briefings.
 HUD: mission, objective, remaining; soldier cards (portrait, name, rank, health, weapon, ammo, selection; dead = grey + grave); minimap; objective markers. Debrief with humorous rating. Barracks: view, pick squad, assign weapon. Audio: Web Audio synthesis, starts after first input; master/music/effects/mute. Blood intensity setting.
 
 ## Platform
-Standalone PC game for Windows x64: installer and single-file portable exe. Starts without a browser, server or network. Own window (maximised), F11 or Alt+Enter full screen, Quit in the menu, one instance at a time. The browser build must keep working from the same source.
+Standalone PC game for Windows x64: installer and single-file portable exe. Starts without a browser, server or network. Starts in full screen; F11 or Alt+Enter toggles a window. Quit through the corner ✕, Ctrl+Q, Esc on the hill, the menu or the pause screen, always with a confirmation. One instance at a time. The browser build must keep working from the same source.
 
 ## Saves
 Versioned LocalStorage, validated, previous save kept as backup, corrupted data preserved under another key.

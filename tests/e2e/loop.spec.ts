@@ -79,6 +79,20 @@ test('refresh during a mission keeps the dead dead and restarts with survivors',
   expect([c.mission, c.recruits, c.soldiers.filter((s: any) => s.status === 'dead').length]).toEqual([0, 98, 2]);
 });
 
+test('enemies shout when they die and their bodies hop when shot', async ({ page }) => {
+  const errors = await begin(page);
+  await page.waitForFunction(() => (window as any).__wh.audio.state === 'running');
+  await wh(page, '(() => { const p = w.players()[0], e = w.units.filter(u => u.team === 1)[0]; w.units.filter(u => u.team === 1 && u !== e).forEach(u => { u.x = 20; u.y = 20; }); e.x = p.x + 70; e.y = p.y; w.kill(e, p.id, 0); window.__body = e.id; })()');
+  await expect.poll(() => wh<number>(page, 'wh.audio.shouts')).toBeGreaterThan(0);
+  await page.waitForTimeout(1200);
+  const at = await wh<{ x: number; y: number }>(page, '(() => { const c = wh.mission.cameras.main, e = w.unit(window.__body); return { x: (e.x - c.worldView.x) * c.zoom, y: (e.y - c.worldView.y) * c.zoom }; })()');
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down({ button: 'right' });
+  await expect.poll(() => wh<number>(page, 'wh.mission.views.get(window.__body).hop'), { intervals: [20] }).toBeGreaterThan(0.2);
+  await page.mouse.up({ button: 'right' });
+  expect(errors).toEqual([]);
+});
+
 test('X and G are separate weapons', async ({ page }) => {
   await begin(page);
   await wh(page, '(() => { w.specials.rocket = 1; w.specials.grenade = 2; w.special = "rocket"; w.units.filter(u => u.team === 1).forEach(u => { u.x = 20; u.y = 20; }); })()');

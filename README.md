@@ -33,6 +33,7 @@ By mission ten you will have a favourite. That is when it starts to hurt.
 
 - **22 missions in 6 environments:** jungle, desert, snow, countryside, city and military base.
 - **14 weapons**, from the trusty SMG to flamethrowers, rockets and mines. *"Remember where you put it."*
+- **Slapstick physics.** The fallen shout on the way down, and hop if somebody keeps shooting.
 - **Almost everything breaks.** Flatten huts, set off chains of fuel barrels, or drop a bridge from under a tank.
 - **Jeeps, light armour, tanks and motorboats**, some of them yours.
 - **Enemies that look and listen.** They cannot see through walls, but they do hear gunfire. A quiet gun changes the plan.
@@ -81,7 +82,8 @@ Open http://localhost:5199.
 | F | Take a weapon, enter or leave a vehicle |
 | WASD, Space, wheel | Camera, centre, zoom |
 | Esc | Pause, settings, retreat |
-| F11 or Alt+Enter | Full screen (Windows game) |
+| F11 or Alt+Enter | Full screen or window (Windows game) |
+| ✕ in the corner, Ctrl+Q, or Quit in the menu and pause screen | Close the Windows game |
 
 ## Good to know
 

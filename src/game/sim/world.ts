@@ -22,7 +22,7 @@ export interface Unit {
   weapon: string; spare: string; mag: number; reserve: number; spareMag: number; reloadT: number; cool: number;
   firing: boolean; fx: number; fy: number; burn: number; kills: number;
   soldierId: number; rank: number; /** Vehicle unit id when riding. */ inside: number; crew: number[];
-  tag: string; tower: number; ai: Ai | null; follow: number; speedMul: number; lastHitBy: number;
+  tag: string; tower: number; ai: Ai | null; follow: number; speedMul: number; lastHitBy: number; /** A body ignores hits until this moment. */ joltAt: number;
 }
 export interface Shot { x: number; y: number; vx: number; vy: number; left: number; w: Weapon; team: number; src: number; dmg: number; ox: number; oy: number; z: number; total: number }
 export interface Patch { x: number; y: number; r: number; t: number; kind: 'fire' | 'smoke' }
@@ -30,7 +30,7 @@ export interface Mine { x: number; y: number; src: number; arm: number; alive: b
 export interface Pickup { type: PickupType; x: number; y: number; alive: boolean }
 export type EventType =
   | 'shot' | 'hit' | 'blood' | 'death' | 'boom' | 'propHit' | 'propDown' | 'pickup' | 'reload' | 'empty' | 'splash' | 'spawn'
-  | 'alarm' | 'board' | 'exit' | 'throw' | 'smoke' | 'plant' | 'hurt' | 'kill' | 'rescue' | 'order' | 'wave' | 'end' | 'run' | 'flame';
+  | 'alarm' | 'board' | 'exit' | 'throw' | 'smoke' | 'plant' | 'hurt' | 'kill' | 'rescue' | 'order' | 'wave' | 'end' | 'run' | 'flame' | 'jolt';
 export interface GameEvent { t: EventType; x: number; y: number; a?: number; n?: number; s?: string; id?: number; x2?: number; y2?: number }
 export interface SquadMember { soldierId: number; weapon: string; rank: number }
 
@@ -89,7 +89,7 @@ export class World {
     const u: Unit = {
       id: this.nextId++, team, def, x, y, hp: def.hp, maxHp: def.hp, alive: true, aim: this.rng.range(0, 6.28), dir: 0, moving: false, path: [], goal: null,
       stuck: 0, repath: 0, lx: x, ly: y, weapon: def.weapon, spare: '', mag: w.magazineSize, reserve: -1, spareMag: 0, reloadT: 0, cool: 0,
-      firing: false, fx: x, fy: y, burn: 0, kills: 0, soldierId: 0, rank: 0, inside: 0, crew: [], tag, tower: -1, follow: 0, speedMul: 1, lastHitBy: 0,
+      firing: false, fx: x, fy: y, burn: 0, kills: 0, soldierId: 0, rank: 0, inside: 0, crew: [], tag, tower: -1, follow: 0, speedMul: 1, lastHitBy: 0, joltAt: 0,
       ai: { state: 'IDLE', notice: 0, t: this.rng.range(0, 3), thinkAt: this.rng.range(0, 0.25), home: [x, y], patrol: [], leg: 0, seen: null, target: 0, burst: 0, pause: this.rng.range(0.2, 0.8), heavy: this.rng.range(1.5, 3), route: false },
     };
     this.units.push(u);
@@ -297,10 +297,19 @@ export class World {
   hostile(team: number, u: Unit): boolean { return u.alive && !u.inside && (team === 1 ? u.team === 0 || (u.def.id === 'prisoner' && u.follow > 0) : u.team === 1); }
 
   /** Returns true when the projectile is spent. */
+  /** A hit on a body: it slides a little and the renderer makes it hop. Nothing else in the game depends on it. */
+  private jolt(u: Unit, a: number, force: number): void {
+    u.joltAt = this.time + 0.09;
+    const x = u.x + Math.cos(a) * force * 2.5, y = u.y + Math.sin(a) * force * 2.5;
+    if (footPass(this.map, Math.floor(x / TILE), Math.floor(y / TILE))) { u.x = x; u.y = y; }
+    this.emit({ t: 'jolt', x: u.x, y: u.y, a, n: force, id: u.id });
+  }
   private collide(s: Shot): boolean {
     const W = this.map.w * TILE, H = this.map.h * TILE;
     if (s.x < 0 || s.y < 0 || s.x > W || s.y > H) return true;
     const flame = s.w.projectileType === 'flame', grow = flame ? 8 : 2;
+    // Bullets pass through bodies, so they never give cover.
+    if (!flame && !s.w.blastRadius) for (const u of this.units) if (!u.alive && !u.def.veh && this.time >= u.joltAt && Math.abs(u.x - s.x) < 11 && Math.abs(u.y - s.y) < 9) this.jolt(u, Math.atan2(s.vy, s.vx), 1);
     for (const u of this.units) {
       if (!this.hostile(s.team, u) || u.tower >= 0) continue;
       if (Math.abs(u.x - s.x) > 24 || Math.hypot(u.x - s.x, u.y - s.y) > u.def.r + grow) continue;
@@ -344,7 +353,7 @@ export class World {
   }
   kill(u: Unit, src: number, dir: number): void {
     if (!u.alive) return;
-    u.alive = false; u.hp = 0; u.firing = false; u.moving = false; u.path = [];
+    u.alive = false; u.hp = 0; u.firing = false; u.moving = false; u.path = []; u.joltAt = this.time + 0.3;
     if (u.ai) u.ai.state = 'DEAD';
     const k = this.unit(src);
     if (u.team === 1 && k) {
@@ -361,6 +370,7 @@ export class World {
   }
   explode(x: number, y: number, r: number, dmg: number, src: number, pierce = 0.8): void {
     this.emit({ t: 'boom', x, y, n: r });
+    for (const u of this.units) if (!u.alive && !u.def.veh && this.time >= u.joltAt && Math.hypot(u.x - x, u.y - y) < r) this.jolt(u, Math.atan2(u.y - y, u.x - x), 3.5);
     for (const u of this.units) {
       if (!u.alive || u.inside || u.tower >= 0) continue;
       const d = Math.max(0, Math.hypot(u.x - x, u.y - y) - u.def.r);

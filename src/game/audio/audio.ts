@@ -27,6 +27,25 @@ const SFX: Record<string, Sfx> = {
   click: { tone: [[620, 480, 0.04, 0.15, 'square']] }, order: { tone: [[440, 560, 0.05, 0.07, 'triangle']], gap: 0.2 }, quack: { tone: [[300, 210, 0.09, 0.13, 'sawtooth']], gap: 0.25 }, shovel: { noise: [1400, 600, 0.12, 0.3], tone: [[140, 80, 0.1, 0.2, 'sine']] },
 };
 
+/** A short cartoon "aaargh": a buzzing voice through two moving vowel formants, plus breath. Pitch makes every man different. */
+export function yell(c: BaseAudioContext, out: AudioNode, noise: AudioBuffer, t: number, vol: number, pitch: number, time: number): void {
+  const voice = c.createOscillator(), wobble = c.createOscillator(), depth = c.createGain(), env = c.createGain(), end = t + time;
+  voice.type = 'sawtooth';
+  voice.frequency.setValueAtTime(pitch * 0.8, t); voice.frequency.exponentialRampToValueAtTime(pitch * 1.45, t + time * 0.2); voice.frequency.exponentialRampToValueAtTime(pitch * 0.5, end);
+  wobble.frequency.value = 23; depth.gain.value = pitch * 0.09; wobble.connect(depth).connect(voice.frequency);
+  env.gain.setValueAtTime(0.001, t); env.gain.exponentialRampToValueAtTime(vol, t + 0.03); env.gain.setValueAtTime(vol, t + time * 0.65); env.gain.exponentialRampToValueAtTime(0.001, end);
+  for (const [from, to, q, g] of [[820, 560, 6, 1.5], [1350, 950, 8, 1], [2700, 2300, 9, 0.4]] as const) {
+    const f = c.createBiquadFilter(), v = c.createGain();
+    f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, end); v.gain.value = g;
+    voice.connect(f).connect(v).connect(env);
+  }
+  const breath = c.createBufferSource(), bf = c.createBiquadFilter(), bg = c.createGain();
+  breath.buffer = noise; bf.type = 'bandpass'; bf.frequency.value = 1500; bf.Q.value = 1.2; bg.gain.value = 0.12;
+  breath.connect(bf).connect(bg).connect(env); env.connect(out);
+  for (const n of [voice, wobble]) { n.start(t); n.stop(end); }
+  breath.start(t, 0.1); breath.stop(end);
+}
+
 const N: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 /** "c5 e5 - g4": one token per step, '-' rests, '.' holds. */
 const notes = (s: string): (number | null | -1)[] => s.trim().split(/\s+/).map((t) => (t === '-' ? null : t === '.' ? -1 : 440 * 2 ** ((N[t[0]!]! + (t.includes('#') ? 1 : 0) + (Number(t.at(-1)) - 4) * 12 - 9) / 12)));
@@ -70,6 +89,7 @@ class AudioEngine {
   }
   /** vol 0..1 and pan -1..1 come from the distance to the camera. */
   play(id: string, vol = 1, pan = 0): void {
+    if (id === 'yell') { this.shout(vol, pan); return; }
     const c = this.ctx, d = SFX[id];
     if (!c || !d || vol < 0.04 || c.state !== 'running') return;
     const t = c.currentTime;
@@ -85,6 +105,15 @@ class AudioEngine {
       src.connect(f).connect(v).connect(out); src.start(t, Math.random() * 0.5); src.stop(t + time);
     }
     (d.tone ?? []).forEach(([a, b, time, g, type], i) => this.tone(a * vary, b * vary, t + i * 0.06, time, g * vol, type ?? 'square', out));
+  }
+  /** Shouts sent to the speakers so far. */ shouts = 0;
+  private shout(vol: number, pan: number): void {
+    const c = this.ctx;
+    if (!c || c.state !== 'running' || vol < 0.05 || c.currentTime - (this.last.yell ?? -9) < 0.08) return;
+    this.last.yell = c.currentTime; this.shouts++;
+    const out = c.createStereoPanner();
+    out.pan.value = Math.max(-0.8, Math.min(0.8, pan)); out.connect(this.fx);
+    yell(c, out, this.noiseBuf, c.currentTime, vol * 0.95, 135 + Math.random() * 110, 0.38 + Math.random() * 0.4);
   }
   private tone(a: number, b: number, t: number, time: number, g: number, type: OscillatorType, out: AudioNode): void {
     const o = this.ctx!.createOscillator(), v = this.ctx!.createGain();
