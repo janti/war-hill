@@ -1,0 +1,125 @@
+import type { Biome, MissionDef } from '../data/missionTypes.ts';
+import { PROPS, type PropDef } from '../data/props.ts';
+import { findTiles, TILE, type Pass } from './nav.ts';
+import { Rng } from './rng.ts';
+
+export const T = { GROUND: 0, ALT: 1, ROAD: 2, WATER: 3, SHALLOW: 4, FLOOR: 5, FIELD: 6, ICE: 7 } as const;
+
+export interface Prop {
+  id: number; def: PropDef; tx: number; ty: number; /** centre, pixels */ x: number; y: number;
+  hp: number; alive: boolean; tag: string; scatter: boolean; spawnT: number; spawns: number; guard: number;
+}
+export interface GameMap { w: number; h: number; biome: Biome; terrain: Uint8Array; at: Int16Array; props: Prop[] }
+
+/** [prop, weight] per biome. */
+export const SCATTER: Record<Biome, readonly (readonly [string, number])[]> = {
+  jungle: [['palm', 6], ['bush', 4], ['rock', 1]],
+  desert: [['cactus', 3], ['rock', 4], ['bush', 1]],
+  snow: [['pine', 7], ['rock', 1]],
+  country: [['oak', 4], ['bush', 3], ['hay', 1]],
+  urban: [['lamp', 2], ['crate', 2], ['barricade', 1], ['oak', 1]],
+  base: [['crate', 3], ['sandbag', 2], ['lamp', 1], ['rock', 1]],
+};
+
+export function footPass(m: GameMap, tx: number, ty: number, crush = false): boolean {
+  if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return false;
+  const i = ty * m.w + tx, pi = m.at[i]!;
+  if (pi >= 0) {
+    const d = m.props[pi]!.def;
+    if (d.bridge) return true;
+    if (d.blocks && !(crush && d.crush)) return false;
+  }
+  return m.terrain[i] !== T.WATER;
+}
+export const waterPass = (m: GameMap, tx: number, ty: number): boolean => tx >= 0 && ty >= 0 && tx < m.w && ty < m.h && m.terrain[ty * m.w + tx] === T.WATER;
+
+export function buildMap(d: MissionDef): GameMap {
+  const { w, h } = d, rng = new Rng(d.seed);
+  const m: GameMap = { w, h, biome: d.biome, terrain: new Uint8Array(w * h), at: new Int16Array(w * h).fill(-1), props: [] };
+  const put = (x: number, y: number, t: number): void => { if (x >= 0 && y >= 0 && x < w && y < h) m.terrain[y * w + x] = t; };
+  for (let i = 0; i < 14; i++) {
+    const cx = rng.int(0, w - 1), cy = rng.int(0, h - 1), r = rng.range(1.5, 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Math.hypot(x - cx, y - cy) < r) put(x, y, T.ALT);
+  }
+  const line = (pts: [number, number][], width: number, t: number): void => {
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1]!, [bx, by] = pts[i]!, n = Math.ceil(Math.hypot(bx - ax, by - ay) * 3) || 1;
+      for (let k = 0; k <= n; k++) {
+        const px = ax + ((bx - ax) * k) / n, py = ay + ((by - ay) * k) / n, r = width / 2;
+        for (let y = Math.floor(py - r); y <= py + r; y++) for (let x = Math.floor(px - r); x <= px + r; x++) if (Math.hypot(x + 0.5 - px, y + 0.5 - py) <= r) put(x, y, t);
+      }
+    }
+  };
+  for (const a of d.areas) {
+    if ('pts' in a) {
+      const t = { river: T.WATER, road: T.ROAD, ice: T.ICE, mud: T.SHALLOW }[a.kind];
+      if (a.kind === 'river') line(a.pts, a.width + 1.5, T.SHALLOW);
+      line(a.pts, a.width, t);
+    } else for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) {
+      if (a.kind === 'field') put(x, y, T.FIELD);
+      else if (a.kind === 'floor') put(x, y, T.FLOOR);
+      else {
+        const e = Math.hypot((x + 0.5 - a.x - a.w / 2) / (a.w / 2), (y + 0.5 - a.y - a.h / 2) / (a.h / 2));
+        if (e <= 1) put(x, y, a.kind === 'icelake' ? T.ICE : e > 0.75 ? T.SHALLOW : T.WATER);
+      }
+    }
+  }
+  const place = (type: string, tx: number, ty: number, tag: string, scatter: boolean): Prop | null => {
+    const def = PROPS[type];
+    if (!def) throw new Error(`Unknown prop ${type} in ${d.id}`);
+    for (let y = ty; y < ty + def.h; y++) for (let x = tx; x < tx + def.w; x++) if (x < 0 || y < 0 || x >= w || y >= h || m.at[y * w + x]! >= 0) return null;
+    const pr: Prop = { id: m.props.length, def, tx, ty, x: (tx + def.w / 2) * TILE, y: (ty + def.h / 2) * TILE, hp: def.hp, alive: true, tag, scatter, spawnT: 2, spawns: def.spawn?.max ?? 0, guard: 0 };
+    m.props.push(pr);
+    for (let y = ty; y < ty + def.h; y++) for (let x = tx; x < tx + def.w; x++) {
+      m.at[y * w + x] = pr.id;
+      if (!def.bridge && m.terrain[y * w + x] === T.WATER) put(x, y, T.SHALLOW);
+    }
+    return pr;
+  };
+  for (const o of d.props) for (let i = 0; i < (o.n ?? 1); i++) {
+    const pr = place(o.type, o.x + i * (o.dx ?? 1), o.y + i * (o.dy ?? 0), o.tag ?? '', false);
+    if (!pr) throw new Error(`Prop ${o.type} at ${o.x},${o.y} (#${i}) does not fit in ${d.id}`);
+    if (o.guard) pr.guard = -1;
+  }
+
+  // Scatter stays away from everything that matters.
+  const keep: [number, number, number][] = [[d.start[0], d.start[1], 3.2]];
+  for (const e of d.enemies) { keep.push([e.x, e.y, 1.6]); for (const [x, y] of e.patrol ?? []) keep.push([x, y, 1.6]); }
+  for (const v of [...(d.vehicles ?? []), ...d.pickups]) keep.push([v.x, v.y, 2]);
+  for (const o of [d.objective, d.optional]) if (o?.zone) keep.push([o.zone.x, o.zone.y, o.zone.r]);
+  const pool = SCATTER[d.biome].flatMap(([id, n]) => Array<string>(n).fill(id));
+  const tries = Math.round(w * h * d.scatter);
+  for (let i = 0; i < tries; i++) {
+    const edge = rng.chance(0.35);
+    const x = edge && rng.chance(0.5) ? rng.pick([0, 1, w - 2, w - 1]) : rng.int(0, w - 1), y = edge ? rng.pick([0, 1, h - 2, h - 1]) : rng.int(0, h - 1);
+    const t = m.terrain[y * w + x]!;
+    if ((t !== T.GROUND && t !== T.ALT) || keep.some(([kx, ky, r]) => Math.hypot(kx - x, ky - y) < r)) continue;
+    place(rng.pick(pool), x, y, '', true);
+  }
+  // Guarantee that every point of interest can be reached: remove scatter in the way.
+  const soft: Pass = (x, y) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return false;
+    const pi = m.at[y * w + x]!;
+    return (pi >= 0 && m.props[pi]!.scatter) || footPass(m, x, y);
+  };
+  for (const [x, y] of keyPoints(d)) {
+    for (const [px, py] of findTiles(w, h, soft, d.start[0], d.start[1], x, y) ?? []) {
+      const pi = m.at[py * w + px]!;
+      if (pi >= 0 && m.props[pi]!.scatter && m.props[pi]!.def.blocks) { m.props[pi]!.alive = false; m.at[py * w + px] = -1; }
+    }
+  }
+  // Compact: carved props never existed.
+  const kept = m.props.filter((x) => x.alive);
+  m.at.fill(-1);
+  kept.forEach((x, i) => { x.id = i; for (let y = x.ty; y < x.ty + x.def.h; y++) for (let a = x.tx; a < x.tx + x.def.w; a++) m.at[y * w + a] = i; });
+  m.props = kept;
+  return m;
+}
+
+export function keyPoints(d: MissionDef): [number, number][] {
+  const out: [number, number][] = d.enemies.filter((e) => e.type !== 'boat').flatMap((e): [number, number][] => [[e.x, e.y], ...(e.patrol ?? [])]);
+  for (const p of d.pickups) out.push([p.x, p.y]);
+  for (const o of [d.objective, d.optional]) if (o?.zone) out.push([Math.floor(o.zone.x), Math.floor(o.zone.y)]);
+  for (const p of d.props) if (p.tag) out.push([p.x, p.y]);
+  return out;
+}
