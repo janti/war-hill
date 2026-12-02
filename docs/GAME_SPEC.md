@@ -23,7 +23,7 @@ SMG, assault rifle, shotgun, LMG, sniper, pistol, suppressed SMG, rocket launche
 FSM: idle patrol alert chase attack reposition retreat dead. Infantry, machine gunner, grenadier, sniper, rocket soldier, officer, tower guard, mounted gun, light armour, tank. Sight + line of sight, hearing; no omniscience.
 
 ## Bodies and shouts
-Enemies shout when they die (synthesised, different pitch each time). Bodies hop and flail when hit by bullets or blasts, slide a little, never stop bullets and give no experience. The newest 50 stay loose, older ones become part of the ground. Blood follows the blood setting.
+Enemies shout when they die (voice.ts, variant 3c picked by ear, slightly different speed each time). Bodies hop and flail when hit by bullets or blasts, slide a little, never stop bullets and give no experience. The newest 50 stay loose, older ones become part of the ground. Blood follows the blood setting.
 
 ## World
 Biomes: jungle, desert, snow, countryside, urban, base. Shared tiles and destructibles (huts, fences, sandbags, barrels with chain reactions, vehicles, bridges, towers, walls, small trees). Destruction updates navigation.
