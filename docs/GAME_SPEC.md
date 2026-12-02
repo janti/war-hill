@@ -2,6 +2,9 @@
 
 Identity: fast, readable small-squad action. Emotional core: cheerful recruits on the platform vs. growing graveyard. Losing a veteran must hurt.
 
+## Title screen
+The company photograph (scenes/title.ts): cheerful painted backdrop on a battlefield; after every flash one of ten soldiers is replaced by a cross while the photographer comments; then fresh faces march in. Song: public/assets/rank-and-file.mp3 (supplied by the author, tags removed), loops, fades out on Enlist. Dev and tests skip it with /#hill.
+
 ## Loop
 Hill -> briefing -> mission -> debrief (promotions, casualties) -> hill (new graves, recruits leave by train) -> replacements -> next mission.
 

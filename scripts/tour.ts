@@ -7,7 +7,7 @@ const only = process.argv.slice(2), server = await createServer({ server: { port
 await server.listen();
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
-await page.goto('http://localhost:5198/');
+await page.goto('http://localhost:5198/#hill');
 await page.click('[data-a=new]');
 await page.click('[data-v=standard]');
 for (const [i, m] of MISSIONS.entries()) {

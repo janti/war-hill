@@ -8,6 +8,7 @@ Done: four easy opening missions, gentler m1-m7, own key per special weapon, sav
 Done: natural terrain, real bridges, groves, shadows.
 Done: hopping bodies, death shouts, full screen, quit from anywhere.
 Done: skeleton stages, signs, forms, wage bill, complaints; new death shout (3c).
+Done: title screen with company photograph and song.
 ## [P2]
 - [ ] Run the installer by hand on a clean PC; consider code signing (Windows SmartScreen warns about unsigned programs)
 - [ ] npm audit reports development-only findings (vitest, electron-builder); update when compatible versions exist

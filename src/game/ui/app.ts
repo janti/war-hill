@@ -4,7 +4,7 @@ import { beginMission, fallen, fillSquad, finishMission, isOver, living, newCamp
 import { DIFFICULTIES, type DifficultyId } from '../data/difficulty.ts';
 import { MISSIONS, unlockedWeapons } from '../data/missions.ts';
 import { insignia, RANKS } from '../data/ranks.ts';
-import { rating, REMARKS } from '../data/text.ts';
+import { rating, REMARKS, SMALL_PRINT } from '../data/text.ts';
 import { PRIMARIES, SPECIALS, WEAPONS } from '../data/weapons.ts';
 import { CROSS_NAMES, crossTier, graveFrame } from '../graves.ts';
 import { loadCampaign, loadSettings, saveCampaign, saveSettings, type Settings } from '../save.ts';
@@ -41,13 +41,30 @@ export class App {
       x.id = 'quitx'; x.textContent = '✕'; x.title = 'Quit (Ctrl+Q)'; x.dataset.a = 'askquit';
       this.root.append(x);
       window.addEventListener('keydown', (e) => {
-        if (e.ctrlKey && e.code === 'KeyQ') { e.preventDefault(); this.askQuit(); } else if (e.code === 'Escape' && !e.repeat && this.game.scene.isActive('hill')) { if (document.getElementById('panel')) this.act('close', ''); else this.askQuit(); }
+        if (e.ctrlKey && e.code === 'KeyQ') { e.preventDefault(); this.askQuit(); } else if (e.code === 'Escape' && !e.repeat && !this.game.scene.isActive('mission')) { if (document.getElementById('panel')) this.act('close', ''); else this.askQuit(); }
       });
     }
     window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
     this.root.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && !(b as HTMLButtonElement).disabled) { audio.play('click'); this.act(b.dataset.a!, b.dataset.v ?? ''); } });
     this.root.addEventListener('input', (e) => { const i = e.target as HTMLInputElement; if (i.dataset.s) this.setting(i.dataset.s as keyof Settings, i.type === 'checkbox' ? i.checked : Number(i.value)); });
+    this.notice = r.notice;
+    window.addEventListener('keydown', (e) => { if ((e.code === 'Enter' || e.code === 'Space') && this.game.scene.isActive('title') && !document.getElementById('panel')) { e.preventDefault(); this.act('enlist', ''); } });
+    if (DESKTOP) audio.unlock(); // the shell allows sound without a click
+  }
+  private notice: string | null = null;
+  // --- title -----------------------------------------------------------------------------------------
+  titleMenu(): void {
+    this.drop('panel', 'grave', 'menu');
+    const print = SMALL_PRINT[Math.floor(Math.random() * SMALL_PRINT.length)]!;
+    this.layer('title').innerHTML = `<h1>WAR HILL</h1><p class="ribbon">Welcome to the Rank and File</p><div class="enlist"><button data-a="enlist" class="hot">${this.campaign ? 'Report for duty' : 'Enlist today'}</button><button data-a="mute" aria-label="Sound on or off">${this.settings.mute ? 'Sound: off' : 'Sound: on'}</button><small>${print}</small></div>`;
+  }
+  private enlist(): void {
+    this.drop('title');
+    audio.track(false);
+    this.game.scene.stop('title'); this.game.scene.start('hill');
     this.hillMenu();
+    const r = { notice: this.notice };
+    this.notice = null;
     if (r.notice) this.panel('notice', `<h2>About your save</h2><p>${esc(r.notice)}</p>${this.close()}`);
   }
   private save(): void { if (this.campaign && !saveCampaign(localStorage, this.campaign)) console.warn('Saving failed'); }
@@ -83,7 +100,7 @@ export class App {
   private act(a: string, v: string): void {
     const c = this.campaign;
     switch (a) {
-      case 'close': this.drop('panel'); if (this.game.scene.isActive('hill')) this.hillMenu(); else if (this.game.scene.isActive('mission')) this.showPause(true); break;
+      case 'close': this.drop('panel'); if (this.game.scene.isActive('hill')) this.hillMenu(); else if (this.game.scene.isActive('title')) this.titleMenu(); else if (this.game.scene.isActive('mission')) this.showPause(true); break;
       case 'closeGrave': this.closeGrave(); break;
       case 'new': this.panel('new', `<h2>New campaign</h2>${c && !isOver(c) && c.mission < MISSIONS.length ? '<p class="warn">This ends your current campaign. Its soldiers and its hill are gone for good.</p>' : '<p>Pick how the paperwork should go.</p>'}<div class="picks">${Object.values(DIFFICULTIES).map((d) => `<button data-a="create" data-v="${d.id}"><b>${d.name}</b><small>${d.blurb}</small></button>`).join('')}</div>${this.close('Cancel')}`); break;
       case 'create':
@@ -96,7 +113,10 @@ export class App {
       case 'weapon': if (c) { const s = soldier(c, Number(v))!, list = unlockedWeapons(c.mission), all = PRIMARIES.filter((w) => list.includes(w)); s.weapon = all[(all.indexOf(s.weapon) + 1) % all.length]!; this.save(); if (document.querySelector('[data-panel=briefing]')) this.briefing(); else this.barracks(); } break;
       case 'memorial': this.memorial(); break;
       case 'settings': this.settingsPanel(); break;
-      case 'credits': this.panel('credits', '<h2>Credits</h2><p>A love letter to small pixel soldiers of the early nineties. All art, music, maps and bad jokes are original and made of code.</p><p>No actual paperwork was harmed.</p><p><small>Return tickets are non-refundable. Also non-existent.</small></p><p><small>Third-party licences: THIRD_PARTY_NOTICES.txt</small></p>' + this.close()); break;
+      case 'credits': this.panel('credits', '<h2>Credits</h2><p>A love letter to small pixel soldiers of the early nineties. All art, music, maps and bad jokes are original and made of code.</p><p>No actual paperwork was harmed.</p><p><small>Return tickets are non-refundable. Also non-existent.</small></p><p><small>Title song: Welcome to the Rank and File.</small></p><p><small>Third-party licences: THIRD_PARTY_NOTICES.txt</small></p><footer><button data-a="title">Title screen</button><button data-a="close">Back</button></footer>'); break;
+      case 'enlist': this.enlist(); break;
+      case 'title': this.drop('panel', 'menu', 'grave'); this.game.scene.stop('hill'); this.game.scene.start('title'); break;
+      case 'mute': this.setting('mute', !this.settings.mute); this.titleMenu(); break;
       case 'quit': window.close(); break;
       case 'askquit': this.askQuit(); break;
       case 'resume': this.mission().setPaused(false); break;

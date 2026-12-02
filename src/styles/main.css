@@ -52,3 +52,6 @@ details { margin-top: 12px; } summary { cursor: pointer; font-weight: 700; } tab
 @media (max-width: 1180px) { #hud .specials { width: 230px; } #hud .specials small { bottom: 80px; } }
 #ui #quitx { position: absolute; right: 0; top: 0; z-index: 5; width: 30px; height: 26px; padding: 0; border-width: 0 0 2px 2px; background: #1c1a24c0; color: #f4e8cc; margin: 0; transform: none; } #ui #quitx:hover { background: var(--hot); }
 #ui:has(#quitx) #menu aside, #ui:has(#quitx) #hud .mini { top: 34px; }
+#title h1 { position: absolute; left: 0; right: 0; top: 2vh; text-align: center; font-size: clamp(48px, 13vh, 150px); color: #fff8e0; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); }
+#title .ribbon { position: absolute; left: 50%; top: 18vh; transform: translateX(-50%) rotate(-1.5deg); white-space: nowrap; font: 400 clamp(18px, 4.2vh, 44px) Impact, "Arial Black", sans-serif; letter-spacing: .03em; color: #fff4dc; background: var(--hot2); border: 3px solid #4c140c; padding: 4px 34px; box-shadow: 0 5px 0 #0006; }
+#title .enlist { position: absolute; right: 3vw; bottom: 4vh; display: grid; gap: 8px; width: 270px; text-align: center; } #title .enlist .hot { font-size: 24px; padding: 12px; } #title small { color: #f4e8cc; background: #1c1a24b8; padding: 4px 8px; }

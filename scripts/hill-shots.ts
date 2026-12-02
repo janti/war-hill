@@ -8,7 +8,7 @@ await server.listen();
 mkdirSync('test-results', { recursive: true });
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
-await page.goto('http://localhost:5198/');
+await page.goto('http://localhost:5198/#hill');
 for (const a of ['[data-a=new]', '[data-v=standard]', '[data-a=recruit]']) await page.click(a);
 const fill = async (n: number): Promise<void> => {
   await page.evaluate((n) => {

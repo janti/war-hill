@@ -2,6 +2,8 @@
 
 ### Small squads. Big trouble.
 
+![The company photograph: after every flash one soldier is replaced by a cross](docs/images/title.png)
+
 ![Crosses on the terraces, a steam train in the rain and recruits waiting on the platform](docs/images/hill.png)
 
 **The platform is full. The hill is empty. Both are about to change.**

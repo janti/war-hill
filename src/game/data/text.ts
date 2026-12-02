@@ -10,6 +10,14 @@ export const EPITAPHS = [
   'Last words: "What does this do?"', 'Won the raffle. Wrong raffle.', 'Outstanding in this field.', 'Survived the canteen. Not the mission.',
 ] as const;
 
+/** The company photographer, one line per take. */
+export const PHOTO_LINES = [
+  'Everybody say "insurance"!', 'Perfect. One more for safety.', 'Squeeze together, there is room now.', 'Who moved? Nobody? Exactly.', 'Lovely. Very natural light. Very... orange.',
+  'You at the back, try to look alive.', 'Chin up. No, his. Never mind.', 'Next of kin get a free print!', 'Smaller group. Easier to frame.', 'And now a solo portrait. Cheer up!', 'Splendid turnout! Next company, please.', 'Fresh faces! Same smiles as before.',
+] as const;
+/** Small print on the title screen. */
+export const SMALL_PRINT = ['Side effects may include death.', 'Uniform must be returned. Holes will be charged.', 'Free funeral with every enlistment.', 'No experience required. None will be gained.', 'Nine out of ten recruits did not reply to our survey.', 'Pension plan available. Historically unused.', 'Family discount on engraving.'] as const;
+
 /** Signs held up by skeletons that have had enough. */
 export const SIGNS = ['Happy now?', 'Already dead.', 'Seriously?', 'I have a union.', 'Ask my lawyer.', 'Off duty.', 'Was it the hat?', 'Closed for lunch.', 'One star.'] as const;
 

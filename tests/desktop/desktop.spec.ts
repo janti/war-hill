@@ -13,6 +13,10 @@ test('packaged game starts, plays and keeps its save after a restart', async () 
     const app = await _electron.launch({ executablePath: exe, env }), page = await app.firstWindow();
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('request', (r) => { if (!/^(app|data|blob):/.test(r.url())) outside.push(r.url()); });
+    await expect(page.locator('[data-a=enlist]')).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: 'test-results/desktop-title.png' });
+    await page.click('[data-a=enlist]');
     return { app, page };
   };
   const a = await start();

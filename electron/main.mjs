@@ -14,7 +14,7 @@ let win = null;
 function open() {
   win = new BrowserWindow({
     width: 1280, height: 720, minWidth: 960, minHeight: 540, useContentSize: true, show: false, fullscreen: true, autoHideMenuBar: true, backgroundColor: '#4c6478', title: 'War Hill',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, devTools: !app.isPackaged },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, autoplayPolicy: 'no-user-gesture-required', devTools: !app.isPackaged },
   });
   win.once('ready-to-show', () => { win.show(); win.focus(); });
   win.on('closed', () => { win = null; });

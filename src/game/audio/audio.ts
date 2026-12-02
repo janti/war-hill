@@ -52,7 +52,7 @@ class AudioEngine {
   private last: Record<string, number> = {}; private want = ''; private playing = ''; private step = 0; private nextAt = 0; private s: Settings | null = null;
 
   unlock(): void {
-    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); if (this.trackOn && this.song3?.paused) void this.startTrack(); return; }
     try { this.ctx = new AudioContext(); } catch { return; }
     const c = this.ctx, comp = c.createDynamicsCompressor();
     this.master = c.createGain(); this.music = c.createGain(); this.fx = c.createGain();
@@ -66,6 +66,7 @@ class AudioEngine {
     this.shoutBuf.copyToChannel(v, 0);
     if (this.s) this.apply(this.s);
     window.setInterval(() => this.schedule(), 90);
+    if (this.trackOn) void this.startTrack();
   }
   get state(): string { return this.ctx?.state ?? 'locked'; }
   get song(): string { return this.playing; }
@@ -115,6 +116,34 @@ class AudioEngine {
     const seq = { promotion: 'g4 g4 c5 e5 g5 - e5 g5', win: 'c5 c5 c5 g4 c5 e5 - g5', lose: 'e4 - d#4 - d4 - c#4 .' }[kind];
     notes(seq).forEach((f, i) => { if (f && f > 0) { this.tone(f, f, this.ctx!.currentTime + i * 0.12, 0.26, 0.16, 'square', this.fx); this.tone(f / 2, f / 2, this.ctx!.currentTime + i * 0.12, 0.26, 0.12, 'triangle', this.fx); } });
   }
+  private song3: HTMLAudioElement | null = null; private trackGain: GainNode | null = null; private trackOn = false;
+  /** The recorded title song. Loaded on first use as a blob, so it also works over app:// without range requests. */
+  track(on: boolean): void {
+    this.trackOn = on;
+    if (on) void this.startTrack();
+    else if (this.ctx && this.trackGain) {
+      const t = this.ctx.currentTime, g = this.trackGain.gain;
+      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 1.2);
+      window.setTimeout(() => { if (!this.trackOn) this.song3?.pause(); }, 1300);
+    }
+  }
+  private async startTrack(): Promise<void> {
+    const c = this.ctx;
+    if (!c || !this.trackOn) return; // unlock() calls again
+    if (!this.song3) {
+      const el = (this.song3 = new Audio());
+      el.loop = true;
+      this.trackGain = c.createGain();
+      c.createMediaElementSource(el).connect(this.trackGain).connect(this.music);
+      try { el.src = URL.createObjectURL(await (await fetch('assets/rank-and-file.mp3')).blob()); } catch { this.song3 = null; return; }
+    }
+    if (!this.trackOn || !this.song3.src) return;
+    const g = this.trackGain!.gain, t = c.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(2.2, t); // the recording is quieter than the synthesiser
+    try { await this.song3.play(); } catch { /* still waiting for a click; unlock() tries again */ }
+  }
+  /** Seconds played and whether the title song is running. */
+  get trackInfo(): { time: number; playing: boolean } { return { time: this.song3?.currentTime ?? 0, playing: !!this.song3 && !this.song3.paused }; }
   setSong(id: string): void { this.want = id; }
   private schedule(): void {
     const c = this.ctx!;

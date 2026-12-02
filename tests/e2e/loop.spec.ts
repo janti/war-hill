@@ -8,7 +8,7 @@ const killFoes = 'w.units.filter(u => u.team === 1).forEach(u => w.kill(u, w.pla
 async function begin(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/#hill');
   await page.click('[data-a=new]');
   await page.click('[data-v=standard]');
   await page.click('[data-a=recruit]');
@@ -94,6 +94,25 @@ test('enemies shout when they die and their bodies hop when shot', async ({ page
   await expect.poll(async () => { await aim(); return wh<string>(page, 'wh.mission.views.get(window.__body).body.frame.name'); }, { timeout: 20000, intervals: [100] }).toBe('bones');
   await page.mouse.up({ button: 'right' });
   expect(await wh<number>(page, 'w.complaints')).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('title screen: the photo shrinks, the song plays and fades out', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await expect(page.locator('#title .ribbon')).toHaveText('Welcome to the Rank and File');
+  await page.mouse.click(640, 400);
+  const song = (): Promise<{ time: number; playing: boolean }> => wh(page, 'wh.audio.trackInfo');
+  await expect.poll(async () => (await song()).time, { timeout: 15000 }).toBeGreaterThan(0.5);
+  await wh(page, 'wh.title.shoot()');
+  expect(await wh(page, 'wh.title.left')).toBeLessThan(10);
+  for (let i = 0; i < 12; i++) await wh(page, 'wh.title.shoot()');
+  expect(await wh<number>(page, 'wh.title.left')).toBeGreaterThan(5); // fresh faces
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#menu [data-a=new]')).toBeVisible();
+  await expect.poll(async () => (await song()).playing).toBe(false);
+  await expect.poll(() => wh(page, 'wh.audio.song')).toBe('hill');
   expect(errors).toEqual([]);
 });
 

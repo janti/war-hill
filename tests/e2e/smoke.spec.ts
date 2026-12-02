@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('new campaign, recruit, enter mission, move and fire', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/#hill');
   await page.click('[data-a=new]');
   await page.click('[data-v=standard]');
   await expect(page.locator('[data-recruits]')).toHaveText('100');
