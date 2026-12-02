@@ -21,6 +21,7 @@ Memory: docs/GAME_SPEC.md (rules), STATE.md (now), TASKS.md (backlog), DECISIONS
 - src/game/sim is pure TypeScript with no Phaser or DOM: deterministic, fixed 60 Hz step, seeded RNG. It emits events; rendering and audio consume them and never decide gameplay.
 - src/game/campaign.ts and save.ts are pure too. Content lives in src/game/data as tables: add rows, not classes.
 - DOM for menus and HUD (src/game/ui), Phaser for worlds. Touch the DOM only when a value changes.
+- Version bumps: use `npm version X.Y.Z --no-git-tag-version`; never edit package-lock.json by text replacement.
 
 ## Non-negotiable
 - Max 5 controlled soldiers. Mouse-first. Missions 3-8 min, one primary objective, at most one optional.

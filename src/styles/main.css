@@ -47,3 +47,6 @@ details { margin-top: 12px; } summary { cursor: pointer; font-weight: 700; } tab
 #hud .specials { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; width: 300px; } #hud .specials button { padding: 2px 5px; background: #1c1a24d0; border: 2px solid #5c5868; color: #fff; display: flex; align-items: center; gap: 2px; margin: 0; transform: none; } #hud .specials .on { border-color: var(--gold); } #hud .specials .none { opacity: .35; } #hud .specials small { position: absolute; right: 0; bottom: 46px; background: #1c1a24b8; padding: 1px 7px; }
 @media (max-width: 1180px) { #hud .card { width: 140px; } #hud .face { display: none; } #hud .specials { width: 170px; } }
 @media (max-height: 560px) { #menu nav { gap: 3px; } #menu nav button { padding: 2px 12px; } #menu h1 { font-size: 44px; } #menu nav { top: 100px; } }
+#hud .specials kbd { font: 700 11px/14px "Trebuchet MS", sans-serif; color: #1c1a24; background: #e9dcbe; padding: 0 4px; margin: 0 2px; text-shadow: none; }
+#hud .specials { width: 400px; }
+@media (max-width: 1180px) { #hud .specials { width: 230px; } #hud .specials small { bottom: 80px; } }

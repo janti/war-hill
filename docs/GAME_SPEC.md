@@ -14,7 +14,7 @@ Ranks: Recruit, Private, PFC, Corporal, Sergeant, Staff Sergeant, Lieutenant, Ca
 Difficulty changes reactions and ammo, never enemy health.
 
 ## Controls
-LMB move, RMB (hold) fire, both / Shift+RMB / X special, 1-5 select, Q all, E swap weapon, T cycle special, R reload, G grenade, F interact/vehicle, Space centre, WASD camera, wheel zoom, Esc pause.
+LMB move, RMB (hold) fire, both or Shift+RMB fire the selected special, X rocket, G grenade, C launcher, V smoke, B mine. The selection changes only with T or a HUD click, never by itself, 1-5 select, Q all, E swap weapon, T cycle special, R reload, F interact/vehicle, Space centre, WASD camera, wheel zoom, Esc pause.
 
 ## Weapons (data/weapons.ts)
 SMG, assault rifle, shotgun, LMG, sniper, pistol, suppressed SMG, rocket launcher, grenade launcher, flamethrower, hand grenade, smoke grenade, mine, mounted MG. Heavy ammo limited, standard plentiful. Explosions hurt friends.
@@ -37,9 +37,10 @@ eliminate, destroy (structures), vehicles, rescue, capture, extract, survive, co
 
 Capture missions are held for 20-40 s against a counterattack (`counter` groups).
 
-## Missions (18)
-1 First Day at Work (eliminate); 2 Bad Neighbours (huts); 3 Bridge Problems (capture bridge); 4 Jungle Fever (patrols); 5 Special Delivery (ammo depot); 6 Get Him Out (rescue); 7 Sand in Your Boots (capture desert camp); 8 Boom Business (fuel depot); 9 Tank You Very Much (tank); 10 Cold Reception (eliminate); 11 Snow Business (radar); 12 Ice to Meet You (extraction); 13 Unhappy Farmers (capture farm); 14 Urban Renewal (destroy positions); 15 Wrong Turn (survive ambush); 16 Hold My Helmet (defend); 17 Big Trouble (heavy vehicles); 18 Going Home (capture HQ).
-Squad: mission 1 = 2, typical 3-4, max 5. One-line humorous briefings.
+## Missions (22)
+Four easy openers teach the game: t1 First Day at Work (4 enemies), t2 Return to Sender (destroy crates), t3 Somebody Else's Lunch (capture), t4 The Scenic Route (extraction over a river). At most 3 enemies per soldier there, at most 5 in the next three; `ease` makes early enemies slower and less accurate. Then the original eighteen:
+1 Overtime (eliminate); 2 Bad Neighbours (huts); 3 Bridge Problems (capture bridge); 4 Jungle Fever (patrols); 5 Special Delivery (ammo depot); 6 Get Him Out (rescue); 7 Sand in Your Boots (capture desert camp); 8 Boom Business (fuel depot); 9 Tank You Very Much (tank); 10 Cold Reception (eliminate); 11 Snow Business (radar); 12 Ice to Meet You (extraction); 13 Unhappy Farmers (capture farm); 14 Urban Renewal (destroy positions); 15 Wrong Turn (survive ambush); 16 Hold My Helmet (defend); 17 Big Trouble (heavy vehicles); 18 Going Home (capture HQ).
+Squad: t1-t3 = 2, typical 3-4, max 5. One-line humorous briefings.
 
 ## UX
 HUD: mission, objective, remaining; soldier cards (portrait, name, rank, health, weapon, ammo, selection; dead = grey + grave); minimap; objective markers. Debrief with humorous rating. Barracks: view, pick squad, assign weapon. Audio: Web Audio synthesis, starts after first input; master/music/effects/mute. Blood intensity setting.

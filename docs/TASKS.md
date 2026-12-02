@@ -4,6 +4,7 @@ Done: standalone Windows version with Electron.
 Done: graves with rank insignia and six cross tiers; counterattacks; late arrivals in m4, m9, m10.
 Done: wading and swimming rules, deep water in 13 missions (m10-m12 have ice, m15-m16 none), darker palette.
 Done: railway station menu with train, gravedigger, weather and time of day; third-party notices.
+Done: four easy opening missions, gentler m1-m7, own key per special weapon, save version 3.
 ## [P2]
 - [ ] Run the installer by hand on a clean PC; consider code signing (Windows SmartScreen warns about unsigned programs)
 - [ ] npm audit reports development-only findings (vitest, electron-builder); update when compatible versions exist

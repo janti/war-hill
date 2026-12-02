@@ -237,8 +237,8 @@ for (const d of Object.values(PROPS)) {
 const box = (n: string, c: C, f: (p: Px) => void): void => { const p = new Px(20, 18); p.rect(2, 5, 16, 11, c).rect(2, 5, 16, 3, light(c, 0.35)).rect(15, 8, 3, 8, dark(c)).rect(2, 15, 16, 1, dark(c, 0.4)); f(p); add(`k_${n}`, p.outline()); };
 box('ammo', 0x6c7c44, (p) => { for (const x of [5, 8, 11]) p.rect(x, 9, 2, 5, 0xe8c050).rect(x, 8, 2, 1, 0xc07838); });
 box('medkit', 0xf0ece0, (p) => p.rect(8, 8, 4, 7, 0xd83030).rect(6, 10, 8, 3, 0xd83030));
-box('rocket', 0x8c6438, (p) => p.rect(4, 10, 9, 3, 0x708068).rect(12, 10, 3, 3, 0xd04830));
-box('grenade', 0x8c6438, (p) => p.ell(6, 11, 2, 2.4, 0x88b050).ell(12, 11, 2, 2.4, 0x88b050));
+box('rocket', 0x9c4434, (p) => p.rect(4, 10, 9, 3, 0x708068).rect(12, 10, 3, 3, 0xd04830));
+box('grenade', 0x4c7438, (p) => p.ell(6, 11, 2, 2.4, 0x88b050).ell(12, 11, 2, 2.4, 0x88b050));
 box('gl', 0x5c6474, (p) => p.ell(6, 11, 2, 2, 0xe8c050).ell(12, 11, 2, 2, 0xe8c050));
 box('smoke', 0x8c98a0, (p) => p.rect(5, 9, 3, 5, 0xe8f0f4).rect(11, 9, 3, 5, 0xe8f0f4));
 box('mine', 0x585c44, (p) => p.ell(9, 11, 4, 2, 0x202420).set(9, 10, 0xff4030));

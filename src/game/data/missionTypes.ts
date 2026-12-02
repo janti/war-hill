@@ -23,5 +23,6 @@ export interface MissionDef {
   specials: Partial<Record<'rocket' | 'grenade' | 'gl' | 'smoke' | 'mine', number>>;
   objective: ObjectiveDef; optional?: ObjectiveDef;
   briefing: string; /** Primary weapons that become available from this mission on. */ unlock?: string[];
+  /** Above 1: enemies react slower and aim worse. Used by the opening missions. */ ease?: number;
   /** Scatter density 0..1. */ scatter: number;
 }

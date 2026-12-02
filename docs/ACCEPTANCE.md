@@ -11,7 +11,7 @@ Levels: Not started, Implemented, Tested (automated), Verified (seen in the brow
 | Enemy AI (sight, hearing, attack) | Tested |
 | Destruction, navigation, bridges, chain reactions | Tested |
 | Objectives (all 8 types), success and failure | Tested |
-| 18 missions | Validated, bot-completable; m3 m6 m7 m11 m13 m14 m17 m18 looked at |
+| 22 missions | Validated, bot-completable; m3 m6 m7 m11 m13 m14 m17 m18 looked at |
 | Vehicles | Jeep and boat Tested; tank and boat Verified; light armour Implemented |
 | Debrief, promotion, briefing, pause | Verified or Tested in the browser |
 | Grave tiers and rank insignia | Tested and Verified (10 and 70 graves) |

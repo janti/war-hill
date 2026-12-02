@@ -31,5 +31,7 @@ const list: Weapon[] = [
   w('cannon', { displayName: 'Tank cannon', slot: 'mounted', damage: 150, range: 340, fireRate: 0.4, spread: 0.03, magazineSize: 999, reloadTime: 1, reserve: -1, projectileType: 'rocket', projectileSpeed: 420, blastRadius: 52, soundId: 'cannon', spriteId: 'w_rocket', noise: 480, pierce: 1, blurb: 'Subtle as a brick.' }),
 ];
 export const WEAPONS: Record<string, Weapon> = Object.fromEntries(list.map((x) => [x.id, x]));
+/** One key per special; both mouse buttons fire the selected one. */
+export const SPECIAL_KEYS: Record<string, string> = { rocket: 'X', grenade: 'G', gl: 'C', smoke: 'V', mine: 'B' };
 export const PRIMARIES = list.filter((x) => x.slot === 'primary').map((x) => x.id);
 export const SPECIALS = list.filter((x) => x.slot === 'special').map((x) => x.id);

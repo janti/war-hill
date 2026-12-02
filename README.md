@@ -6,7 +6,7 @@
 
 **The platform is full. The hill is empty. Both are about to change.**
 
-War Hill is a fast, darkly funny squad shooter for PC, inspired by the small-squad action games of the early nineties. Take up to five tiny soldiers with names like *Biscuit Plum* and *Gravy Fusspot* into 18 short missions. Point, click, blow things up, and try to bring everybody home.
+War Hill is a fast, darkly funny squad shooter for PC, inspired by the small-squad action games of the early nineties. Take up to five tiny soldiers with names like *Biscuit Plum* and *Gravy Fusspot* into 22 short missions. Point, click, blow things up, and try to bring everybody home.
 
 You will not bring everybody home.
 
@@ -31,7 +31,7 @@ By mission ten you will have a favourite. That is when it starts to hurt.
 | ![Desert firefight beside a watchtower](docs/images/desert.png) | ![A squad under fire from a tank](docs/images/tank.png) |
 | ![Snow mission among pines and a frozen lake](docs/images/snow.png) | ![One soldier wading and shooting, another swimming](docs/images/river.png) |
 
-- **18 missions in 6 environments:** jungle, desert, snow, countryside, city and military base.
+- **22 missions in 6 environments:** jungle, desert, snow, countryside, city and military base.
 - **14 weapons**, from the trusty SMG to flamethrowers, rockets and mines. *"Remember where you put it."*
 - **Almost everything breaks.** Flatten huts, set off chains of fuel barrels, or drop a bridge from under a tank.
 - **Jeeps, light armour, tanks and motorboats**, some of them yours.
@@ -71,10 +71,14 @@ Open http://localhost:5199.
 |---|---|
 | **Left mouse** (hold) | Move |
 | **Right mouse** (hold) | Fire at the cursor |
-| **Both buttons**, X or Shift+right | Special weapon |
+| **X** | Rocket launcher |
+| **G** | Hand grenade |
+| C / V / B | Grenade launcher / smoke grenade / mine |
+| **Both mouse buttons** or Shift+right | Selected special weapon (yellow frame) |
 | 1-5 / Q | One soldier / whole squad |
-| E, T, R | Swap gun, next special, reload |
-| G / F | Grenade / take a weapon, enter or leave a vehicle |
+| T | Change the selected special |
+| E, R | Swap gun, reload |
+| F | Take a weapon, enter or leave a vehicle |
 | WASD, Space, wheel | Camera, centre, zoom |
 | Esc | Pause, settings, retreat |
 | F11 or Alt+Enter | Full screen (Windows game) |

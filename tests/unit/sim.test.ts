@@ -21,11 +21,15 @@ const px = (t: number): number => (t + 0.5) * TILE;
 const dummy = (w: World, type: string, tx: number, ty: number, team: 0 | 1 | 2 = 1): Unit => { const u = w.addUnit(type, team, px(tx), px(ty)); u.ai = null; return u; };
 
 describe('content', () => {
-  it('has 18 valid missions, ids in order, never more than five soldiers', () => {
-    expect(MISSIONS).toHaveLength(18);
+  it('has 22 valid missions, an easy start, never more than five soldiers', () => {
+    expect(MISSIONS).toHaveLength(22);
     expect(validateAll(MISSIONS)).toEqual({});
     expect(Math.max(...MISSIONS.map((m) => m.squad))).toBe(5);
     expect(MISSIONS[0]!.squad).toBe(2);
+    // Enemies on the map per soldier: the start must stay gentle.
+    const odds = MISSIONS.map((m) => (m.enemies.reduce((s, e) => s + (e.n ?? 1), 0) + m.props.filter((p) => p.guard).length) / m.squad);
+    for (const o of odds.slice(0, 4)) expect(o).toBeLessThanOrEqual(3);
+    for (const o of odds.slice(4, 7)) expect(o).toBeLessThanOrEqual(5);
     expect(new Set(MISSIONS.map((m) => m.biome)).size).toBe(6);
   });
   it('detects broken definitions', () => {
@@ -38,7 +42,7 @@ describe('content', () => {
       expect(w.range * w.fireRate * w.magazineSize * w.reloadTime, w.id).toBeGreaterThan(0);
       if (w.projectileType === 'rocket' || w.projectileType === 'lob' || w.projectileType === 'mine') expect(w.blastRadius, w.id).toBeGreaterThan(0);
     }
-    expect([...unlockedWeapons(17)].sort()).toEqual([...PRIMARIES].sort());
+    expect([...unlockedWeapons(21)].sort()).toEqual([...PRIMARIES].sort());
     for (const k of SPECIALS) expect(MISSIONS.some((m) => m.specials[k as 'rocket']), k).toBe(true);
   });
   it('has room for every possible grave without stacking', () => {
@@ -151,6 +155,20 @@ describe('damage', () => {
     if (id === 'mine') { e.x = u.x + 60; w.useSpecial([u.id], u.x, u.y, id); u.x -= 80; run(w, 2); e.x = u.x + 80; } else expect(w.useSpecial([u.id], e.x, e.y, id)).toBe(true);
     run(w, 3);
     expect([e.alive, w.specials[id]]).toEqual([false, 8]);
+  });
+  it('specials fire only what was asked for and never switch by themselves', () => {
+    const w = world(), ids = w.players().map((u) => u.id);
+    expect(w.special).toBe('rocket');
+    w.specials = { rocket: 1, grenade: 3, gl: 0, smoke: 0, mine: 0 };
+    expect(w.useSpecial(ids, px(12), px(8), 'grenade')).toBe(true);
+    expect([w.specials.rocket, w.specials.grenade, w.special]).toEqual([1, 2, 'rocket']);
+    run(w, 2);
+    expect(w.useSpecial(ids, px(12), px(8))).toBe(true);
+    run(w, 2);
+    expect(w.useSpecial(ids, px(12), px(8))).toBe(false);
+    expect([w.specials.rocket, w.specials.grenade, w.special]).toEqual([0, 2, 'rocket']);
+    w.cycleSpecial();
+    expect(w.special).toBe('grenade');
   });
   it('smoke blocks sight, then clears', () => {
     const w = world();

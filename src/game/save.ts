@@ -1,8 +1,9 @@
 import { DIFFICULTIES } from './data/difficulty.ts';
+import { OPENING_MISSIONS } from './data/missions.ts';
 import { WEAPONS } from './data/weapons.ts';
 import type { Campaign, Soldier } from './campaign.ts';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const KEYS = { save: 'warhill.save', backup: 'warhill.save.prev', corrupt: 'warhill.save.corrupt', settings: 'warhill.settings' } as const;
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export interface LoadResult { campaign: Campaign | null; notice: string | null }
@@ -45,6 +46,12 @@ export function parse(raw: string): Campaign | null {
     // v1 had no campaign statistics and no run counter.
     c.stats ??= { attempts: 0, wins: int(c.mission) ? c.mission : 0, seconds: 0 };
     c.nextRun ??= obj(c.active) && int(c.active.runId) ? c.active.runId + 1 : 1;
+  }
+  if (data.version < 3) {
+    // Four easy missions were added in front. Anybody already past the first mission keeps their place.
+    const move = (o: Record<string, unknown>): void => { if (int(o.mission, 1)) o.mission += OPENING_MISSIONS; };
+    move(c);
+    if (obj(c.active)) move(c.active);
   }
   return validateCampaign(c) ? c : null;
 }

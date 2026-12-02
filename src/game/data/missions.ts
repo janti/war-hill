@@ -1,18 +1,56 @@
 import type { MissionDef } from './missionTypes.ts';
 
 /** Coordinates are tiles. Start and targets sit apart; scatter is cleared automatically on the way. */
+/** Easy missions put in front of the original eighteen. Saves older than version 3 are shifted by this number. */
+export const OPENING_MISSIONS = 4;
 const AUTHORED: MissionDef[] = [
   {
-    id: 'm1', name: 'First Day at Work', biome: 'jungle', seed: 11, w: 32, h: 24, squad: 2, start: [4, 19], scatter: 0.2,
-    areas: [{ kind: 'road', pts: [[2, 19], [12, 17], [18, 10], [28, 5]], width: 2 }, { kind: 'lake', x: 4, y: 3, w: 8, h: 6 }],
-    props: [{ type: 'sandbag', x: 20, y: 9, n: 2 }, { type: 'barrel', x: 25, y: 6 }, { type: 'barrel', x: 26, y: 7 }, { type: 'hut', x: 27, y: 2 }, { type: 'crate', x: 14, y: 13 }],
-    enemies: [{ type: 'infantry', x: 14, y: 15 }, { type: 'infantry', x: 19, y: 14, patrol: [[19, 14], [24, 17]] }, { type: 'infantry', x: 21, y: 7, n: 2 }, { type: 'infantry', x: 27, y: 6, n: 2 }, { type: 'infantry', x: 26, y: 17, n: 2 }, { type: 'infantry', x: 13, y: 5, n: 2 }, { type: 'infantry', x: 19, y: 20, n: 2 }],
-    pickups: [{ type: 'grenade', x: 10, y: 14 }, { type: 'medkit', x: 22, y: 13 }],
-    specials: { grenade: 4, rocket: 2 }, objective: { type: 'eliminate', text: 'Eliminate all enemies' },
-    briefing: 'Your job interview went well. This is the job.',
+    id: 't1', name: 'First Day at Work', biome: 'country', seed: 301, w: 24, h: 18, squad: 2, start: [3, 14], scatter: 0.16, ease: 1.7,
+    areas: [{ kind: 'road', pts: [[1, 14], [10, 11], [22, 4]], width: 2 }, { kind: 'field', x: 13, y: 11, w: 7, h: 5 }],
+    props: [{ type: 'hay', x: 12, y: 8 }, { type: 'hay', x: 15, y: 13 }, { type: 'fence', x: 12, y: 10, n: 4 }, { type: 'barrel', x: 20, y: 5 }],
+    enemies: [{ type: 'infantry', x: 11, y: 6 }, { type: 'infantry', x: 17, y: 13 }, { type: 'infantry', x: 20, y: 7 }, { type: 'infantry', x: 21, y: 3 }],
+    pickups: [{ type: 'medkit', x: 14, y: 6 }],
+    specials: { grenade: 2 }, objective: { type: 'eliminate', text: 'Eliminate all enemies' },
+    briefing: 'Left mouse walks, right mouse shoots. The rest is paperwork.',
   },
   {
-    id: 'm2', name: 'Bad Neighbours', biome: 'jungle', seed: 22, w: 36, h: 26, squad: 3, start: [4, 4], scatter: 0.22,
+    id: 't2', name: 'Return to Sender', biome: 'jungle', seed: 302, w: 26, h: 19, squad: 2, start: [3, 4], scatter: 0.2, ease: 1.5,
+    areas: [{ kind: 'road', pts: [[1, 4], [12, 8], [23, 14]], width: 2 }, { kind: 'lake', x: 3, y: 11, w: 7, h: 5 }],
+    props: [{ type: 'crate', x: 13, y: 5, tag: 'crate' }, { type: 'crate', x: 16, y: 13, tag: 'crate' }, { type: 'crate', x: 22, y: 10, tag: 'crate' }, { type: 'barrel', x: 23, y: 10 }, { type: 'barrel', x: 17, y: 13 }],
+    enemies: [{ type: 'infantry', x: 14, y: 6 }, { type: 'infantry', x: 15, y: 15, n: 2 }, { type: 'infantry', x: 21, y: 12 }, { type: 'infantry', x: 22, y: 6 }],
+    pickups: [{ type: 'medkit', x: 11, y: 12 }, { type: 'rocket', x: 18, y: 8 }],
+    specials: { rocket: 4, grenade: 4 }, objective: { type: 'destroy', tag: 'crate', text: 'Destroy the supply crates' },
+    briefing: 'X fires a rocket, G throws a grenade. Please stand on the correct side of both.',
+  },
+  {
+    id: 't3', name: "Somebody Else's Lunch", biome: 'country', seed: 303, w: 28, h: 19, squad: 2, start: [3, 9], scatter: 0.15, ease: 1.4,
+    areas: [{ kind: 'road', pts: [[1, 9], [14, 9], [26, 9]], width: 2 }, { kind: 'field', x: 9, y: 2, w: 8, h: 5 }],
+    props: [{ type: 'house', x: 21, y: 5 }, { type: 'sandbag', x: 18, y: 8, n: 2, dx: 0, dy: 1 }, { type: 'hay', x: 12, y: 12 }, { type: 'barrel', x: 24, y: 11 }],
+    enemies: [{ type: 'infantry', x: 13, y: 7 }, { type: 'infantry', x: 20, y: 9, n: 2 }, { type: 'infantry', x: 23, y: 10 }, { type: 'infantry', x: 18, y: 14, patrol: [[18, 14], [12, 14]] }],
+    pickups: [{ type: 'medkit', x: 15, y: 13 }, { type: 'grenade', x: 10, y: 8 }],
+    specials: { rocket: 2, grenade: 4 }, objective: { type: 'capture', seconds: 8, zone: { x: 22, y: 9, r: 2.6 }, text: 'Capture the picnic area' },
+    briefing: 'They have sandwiches. Stand among the sandwiches until they are ours.',
+  },
+  {
+    id: 't4', name: 'The Scenic Route', biome: 'jungle', seed: 304, w: 32, h: 20, squad: 3, start: [3, 15], scatter: 0.2, ease: 1.3,
+    areas: [{ kind: 'river', pts: [[15, 0], [17, 10], [15, 20]], width: 2.4 }, { kind: 'road', pts: [[1, 15], [11, 10], [22, 10], [29, 5]], width: 2 }],
+    props: [{ type: 'bridge', x: 13, y: 10, n: 7, wide: 2 }, { type: 'sandbag', x: 21, y: 8, n: 2 }, { type: 'barrel', x: 24, y: 10 }],
+    enemies: [{ type: 'infantry', x: 10, y: 7 }, { type: 'infantry', x: 21, y: 11, n: 2 }, { type: 'infantry', x: 25, y: 6, n: 2 }, { type: 'infantry', x: 23, y: 15, patrol: [[23, 15], [28, 12]] }],
+    pickups: [{ type: 'medkit', x: 9, y: 13 }, { type: 'medkit', x: 22, y: 14 }, { type: 'rocket', x: 20, y: 5 }],
+    specials: { rocket: 3, grenade: 5, smoke: 2 }, objective: { type: 'extract', zone: { x: 28, y: 5, r: 2.4 }, text: 'Everybody to the extraction point' },
+    briefing: 'Pale water is fine. Dark water is a swimming lesson without a gun.',
+  },
+  {
+    id: 'm1', name: 'Overtime', biome: 'jungle', seed: 11, w: 32, h: 24, squad: 3, ease: 1.2, start: [4, 19], scatter: 0.2,
+    areas: [{ kind: 'road', pts: [[2, 19], [12, 17], [18, 10], [28, 5]], width: 2 }, { kind: 'lake', x: 4, y: 3, w: 8, h: 6 }],
+    props: [{ type: 'sandbag', x: 20, y: 9, n: 2 }, { type: 'barrel', x: 25, y: 6 }, { type: 'barrel', x: 26, y: 7 }, { type: 'hut', x: 27, y: 2 }, { type: 'crate', x: 14, y: 13 }],
+    enemies: [{ type: 'infantry', x: 14, y: 15 }, { type: 'infantry', x: 19, y: 14, patrol: [[19, 14], [24, 17]] }, { type: 'infantry', x: 21, y: 7, n: 2 }, { type: 'infantry', x: 27, y: 6, n: 2 }, { type: 'infantry', x: 26, y: 17, n: 2 }, { type: 'infantry', x: 13, y: 5 }],
+    pickups: [{ type: 'grenade', x: 10, y: 14 }, { type: 'medkit', x: 22, y: 13 }],
+    specials: { grenade: 4, rocket: 2 }, objective: { type: 'eliminate', text: 'Eliminate all enemies' },
+    briefing: 'Your trial period went well. This is the job.',
+  },
+  {
+    id: 'm2', name: 'Bad Neighbours', biome: 'jungle', seed: 22, w: 36, h: 26, squad: 3, ease: 1.15, start: [4, 4], scatter: 0.22,
     areas: [{ kind: 'road', pts: [[3, 4], [14, 8], [20, 15], [32, 20]], width: 2 }, { kind: 'river', pts: [[0, 18], [8, 17], [12, 25]], width: 2 }],
     props: [{ type: 'hut', x: 17, y: 5, tag: 'hut' }, { type: 'hut', x: 22, y: 18, tag: 'hut' }, { type: 'hut', x: 30, y: 10, tag: 'hut' }, { type: 'fence', x: 15, y: 11, n: 4 }, { type: 'barrel', x: 24, y: 18 }, { type: 'barrel', x: 29, y: 12 }, { type: 'sandbag', x: 21, y: 13, n: 2 }],
     enemies: [{ type: 'infantry', x: 15, y: 7, n: 2 }, { type: 'infantry', x: 24, y: 12, patrol: [[24, 12], [14, 14]] }, { type: 'infantry', x: 21, y: 20, n: 2 }, { type: 'infantry', x: 29, y: 14, n: 2 }, { type: 'grenadier', x: 31, y: 18 }],
@@ -21,7 +59,7 @@ const AUTHORED: MissionDef[] = [
     briefing: 'They have guns. You have guns. Try to be the ones who go home.', unlock: ['rifle'],
   },
   {
-    id: 'm3', name: 'Bridge Problems', biome: 'jungle', seed: 33, w: 38, h: 26, squad: 3, start: [4, 12], scatter: 0.2,
+    id: 'm3', name: 'Bridge Problems', biome: 'jungle', seed: 33, w: 38, h: 26, squad: 3, ease: 1.1, start: [4, 12], scatter: 0.2,
     areas: [{ kind: 'river', pts: [[20, 0], [18, 8], [20, 16], [18, 26]], width: 3.4 }, { kind: 'road', pts: [[2, 12], [14, 12]], width: 2 }, { kind: 'road', pts: [[24, 12], [36, 12]], width: 2 }],
     props: [{ type: 'bridge', x: 16, y: 11, n: 7, wide: 2 }, { type: 'bridge', x: 15, y: 21, n: 8 }, { type: 'sandbag', x: 24, y: 10, n: 2, dx: 0, dy: 4 }, { type: 'tower', x: 27, y: 8, guard: true }, { type: 'hut', x: 31, y: 14, tag: 'hut' }, { type: 'barrel', x: 26, y: 15 }],
     enemies: [{ type: 'infantry', x: 13, y: 8, n: 2 }, { type: 'infantry', x: 25, y: 12, n: 2 }, { type: 'gunner', x: 26, y: 13 }, { type: 'infantry', x: 25, y: 20, patrol: [[25, 20], [32, 18]] }, { type: 'officer', x: 32, y: 11 }, { type: 'infantry', x: 30, y: 9, n: 2 }, { type: 'infantry', x: 36, y: 12, n: 2, counter: 4 }],
@@ -180,7 +218,7 @@ const K = 1.5;
 /** Layouts are authored on a compact grid and stretched, so distances suit walking speed while buildings keep their size. */
 function expand(m: MissionDef, index: number): MissionDef {
   const s = (v: number): number => Math.floor(v * K), pt = ([x, y]: [number, number]): [number, number] => [s(x), s(y)];
-  const more = index < 7 ? 1.5 : index < 13 ? 1.2 : 1;
+  const more = index >= OPENING_MISSIONS + 3 && index < OPENING_MISSIONS + 13 ? 1.2 : 1;
   const zone = (o: MissionDef['objective']): MissionDef['objective'] => (o.zone ? { ...o, zone: { x: s(o.zone.x), y: s(o.zone.y), r: o.zone.r * 1.2 } } : o);
   return {
     ...m, w: s(m.w), h: s(m.h), start: pt(m.start), objective: zone(m.objective), ...(m.optional ? { optional: zone(m.optional) } : {}),

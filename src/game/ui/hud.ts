@@ -1,5 +1,5 @@
 import { rankBonus, RANKS, insignia } from '../data/ranks.ts';
-import { SPECIALS, WEAPONS } from '../data/weapons.ts';
+import { SPECIAL_KEYS, SPECIALS, WEAPONS } from '../data/weapons.ts';
 import { terrainColor } from '../rendering/terrain.ts';
 import type { MissionScene } from '../scenes/mission.ts';
 import { TILE } from '../sim/nav.ts';
@@ -17,7 +17,7 @@ export class Hud {
     this.el.id = 'hud';
     this.el.innerHTML = `<div class="top"><b>${esc(w.def.name)}</b><span data-k="obj"></span><span data-k="opt" class="opt"></span></div><div class="bar"><i data-w="prog"></i></div><div data-k="toast" class="toast"></div><div data-k="banner" class="banner"></div><canvas class="mini"></canvas>
       <div class="cards">${w.units.filter((u) => u.soldierId).map((u, i) => `<button class="card" data-c="card${i}" data-i="${i}" aria-label="Select soldier ${i + 1}"><em>${i + 1}</em><span class="face">${sprite('player_0_0', 1.4)}</span><span class="info"><b>${esc(app.nameOf(u.soldierId))}</b><small>${RANKS[u.rank]!.short} <u>${insignia(u.rank)}</u></small><span class="hp"><i data-w="hp${i}"></i></span><small class="gun"><span data-k="gun${i}"></span><span data-k="ammo${i}"></span></small></span></button>`).join('')}
-      <div class="specials">${SPECIALS.map((k) => `<button data-c="sp_${k}" data-sp="${k}" title="${WEAPONS[k]!.displayName}">${sprite({ rocket: 'k_rocket', gl: 'k_gl', grenade: 'k_grenade', smoke: 'k_smoke', mine: 'k_mine' }[k]!, 1.3)}<b data-k="n_${k}"></b></button>`).join('')}<small data-k="hint"></small></div></div>`;
+      <div class="specials">${SPECIALS.map((k) => `<button data-c="sp_${k}" data-sp="${k}" title="${WEAPONS[k]!.displayName} (${SPECIAL_KEYS[k]})">${sprite(k === 'rocket' || k === 'gl' ? `w_${k}` : `p_${k}`, k === 'rocket' || k === 'gl' ? 1.5 : 2)}<kbd>${SPECIAL_KEYS[k]}</kbd><b data-k="n_${k}"></b></button>`).join('')}<small data-k="hint"></small></div></div>`;
     document.getElementById('ui')!.append(this.el);
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
     this.el.addEventListener('click', (e) => {
@@ -61,7 +61,7 @@ export class Hud {
     for (const k of SPECIALS) { this.set(`n_${k}`, String(w.specials[k])); this.cls(`sp_${k}`, `${w.special === k ? 'on' : ''}${w.specials[k] ? '' : ' none'}`); }
     const me = this.s.sel().map((id) => w.unit(id)!);
     const gun = w.pickups.find((p) => p.alive && p.type.startsWith('weapon:') && me.some((u) => Math.hypot(u.x - p.x, u.y - p.y) < 34)), veh = w.units.find((v) => v.def.veh && v.alive && v.team !== 1 && me.some((u) => !u.inside && Math.hypot(u.x - v.x, u.y - v.y) < 70));
-    this.set('hint', me.length && me.every((u) => !u.inside && w.depth(u) === 2) ? 'No shooting while swimming' : me.some((u) => u.inside) ? 'F: get out' : gun ? `F: take ${WEAPONS[gun.type.slice(7)]!.displayName}` : veh ? `F: use ${veh.def.name.toLowerCase()}` : `Both buttons or X: ${WEAPONS[w.special]!.displayName.toLowerCase()}`);
+    this.set('hint', me.length && me.every((u) => !u.inside && w.depth(u) === 2) ? 'No shooting while swimming' : me.some((u) => u.inside) ? 'F: get out' : gun ? `F: take ${WEAPONS[gun.type.slice(7)]!.displayName}` : veh ? `F: use ${veh.def.name.toLowerCase()}` : `Both mouse buttons: ${WEAPONS[w.special]!.displayName.toLowerCase()}${w.specials[w.special] ? '' : ' (none left, T changes)'}`);
     if (now >= this.mapAt) { this.mapAt = now + 180; this.drawMap(now); }
   }
   private drawMap(now: number): void {

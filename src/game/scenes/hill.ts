@@ -15,12 +15,12 @@ interface Train { parts: Img[]; x: number; v: number; phase: 'in' | 'board' | 'o
 /** Time of day and weather follow the campaign: a long evening, rain, a red sunset, snow, a storm, the night, and dawn for the last mission. */
 interface MoodDef { until: number; sky: string[]; sun: number | null; weather: '' | 'rain' | 'snow'; veil: number; alpha: number; night?: boolean }
 const MOODS: MoodDef[] = [
-  { until: 4, sky: ['#5c7c9c', '#6888a4', '#7c98ac', '#98a8b0', '#b8b4ac', '#d4b898', '#e8b880'], sun: 0xf4c888, weather: '', veil: 0, alpha: 0 },
-  { until: 7, sky: ['#5c6874', '#66727c', '#707c84', '#7c868c', '#889094', '#949a9c', '#a0a4a4'], sun: null, weather: 'rain', veil: 0x24303c, alpha: 0.16 },
-  { until: 10, sky: ['#6c6c8c', '#80789a', '#9c849c', '#bc9090', '#d8a07c', '#ecb46c', '#f8cc78'], sun: 0xffdc90, weather: '', veil: 0x50280c, alpha: 0.1 },
-  { until: 13, sky: ['#8c9cac', '#98a6b4', '#a4b0bc', '#b0bac4', '#bcc4cc', '#c8ced4', '#d4d8dc'], sun: null, weather: 'snow', veil: 0x8098b0, alpha: 0.13 },
-  { until: 16, sky: ['#383c50', '#444860', '#545468', '#68606c', '#7c6c6c', '#947a68', '#a88460'], sun: null, weather: 'rain', veil: 0x141828, alpha: 0.28 },
-  { until: 17, sky: ['#141a30', '#182038', '#1e2842', '#26324c', '#303c56', '#3c4860', '#48546a'], sun: 0xdce4f0, weather: '', veil: 0x081030, alpha: 0.42, night: true },
+  { until: 8, sky: ['#5c7c9c', '#6888a4', '#7c98ac', '#98a8b0', '#b8b4ac', '#d4b898', '#e8b880'], sun: 0xf4c888, weather: '', veil: 0, alpha: 0 },
+  { until: 11, sky: ['#5c6874', '#66727c', '#707c84', '#7c868c', '#889094', '#949a9c', '#a0a4a4'], sun: null, weather: 'rain', veil: 0x24303c, alpha: 0.16 },
+  { until: 14, sky: ['#6c6c8c', '#80789a', '#9c849c', '#bc9090', '#d8a07c', '#ecb46c', '#f8cc78'], sun: 0xffdc90, weather: '', veil: 0x50280c, alpha: 0.1 },
+  { until: 17, sky: ['#8c9cac', '#98a6b4', '#a4b0bc', '#b0bac4', '#bcc4cc', '#c8ced4', '#d4d8dc'], sun: null, weather: 'snow', veil: 0x8098b0, alpha: 0.13 },
+  { until: 20, sky: ['#383c50', '#444860', '#545468', '#68606c', '#7c6c6c', '#947a68', '#a88460'], sun: null, weather: 'rain', veil: 0x141828, alpha: 0.28 },
+  { until: 21, sky: ['#141a30', '#182038', '#1e2842', '#26324c', '#303c56', '#3c4860', '#48546a'], sun: 0xdce4f0, weather: '', veil: 0x081030, alpha: 0.42, night: true },
   { until: 99, sky: ['#5c7ca8', '#7894b8', '#98a8c0', '#bcb4bc', '#e0b8a4', '#f8c48c', '#ffdc98'], sun: 0xfff0b0, weather: '', veil: 0xffa050, alpha: 0.06 },
 ];
 export const moodFor = (mission: number): number => MOODS.findIndex((m) => mission < m.until);

@@ -35,22 +35,22 @@ test('casualty, promotion, grave, replacement, refresh, next mission', async ({ 
   await expect(page.locator('#grave h3')).toHaveText(dead.name);
   await expect(page.locator('#grave q')).toHaveText(dead.death.epitaph);
   await page.screenshot({ path: 'test-results/grave.png' });
-  await page.click('[data-a=recruit]'); // mission 2 needs three: one casualty plus one extra
-  await expect(page.locator('[data-recruits]')).toHaveText('96');
+  await page.click('[data-a=recruit]'); // one casualty, one replacement
+  await expect(page.locator('[data-recruits]')).toHaveText('97');
   const before = await saved(page);
   await page.reload();
-  await expect(page.locator('[data-recruits]')).toHaveText('96');
+  await expect(page.locator('[data-recruits]')).toHaveText('97');
   expect(await saved(page)).toEqual(before);
   await page.waitForFunction(() => (window as any).__wh.hill.queueInfo?.graves === 1);
   await page.click('[data-a=brief]');
-  await expect(page.locator('[data-panel=briefing] h2')).toHaveText('Bad Neighbours');
+  await expect(page.locator('[data-panel=briefing] h2')).toHaveText('Return to Sender');
   await page.click('[data-a=launch]');
-  await expect(page.locator('#hud .card')).toHaveCount(3);
-  // Destroy a hut with the mouse: both buttons fire the rocket launcher.
-  await wh(page, '(() => { const h = w.map.props.find(p => p.tag === "hut"); w.units.filter(u => u.team === 1).forEach(u => { u.alive = false; }); w.players().forEach((u, i) => { u.x = h.x - 130; u.y = h.y + i * 14; }); h.hp = 20; h.spawns = 0; })()');
+  await expect(page.locator('#hud .card')).toHaveCount(2);
+  // Destroy a crate with the mouse: both buttons fire the rocket launcher.
+  await wh(page, '(() => { const h = w.map.props.find(p => p.tag === "crate"); w.units.filter(u => u.team === 1).forEach(u => { u.alive = false; }); w.players().forEach((u, i) => { u.x = h.x - 130; u.y = h.y + i * 14; }); h.hp = 20; h.spawns = 0; })()');
   await page.mouse.move(640, 360);
   await page.waitForTimeout(1500);
-  const aim = await page.evaluate(() => { const s = (window as any).__wh.mission, h = s.world.map.props.find((p: any) => p.tag === 'hut'), c = s.cameras.main; return { x: (h.x - c.worldView.x) * c.zoom, y: (h.y - c.worldView.y) * c.zoom }; });
+  const aim = await page.evaluate(() => { const s = (window as any).__wh.mission, h = s.world.map.props.find((p: any) => p.tag === 'crate'), c = s.cameras.main; return { x: (h.x - c.worldView.x) * c.zoom, y: (h.y - c.worldView.y) * c.zoom }; });
   await page.mouse.move(aim.x, aim.y);
   await page.mouse.down({ button: 'right' });
   await page.mouse.down({ button: 'left' });
@@ -77,6 +77,20 @@ test('refresh during a mission keeps the dead dead and restarts with survivors',
   await expect(page.locator('[data-panel=debrief] h2')).toHaveText('Mission Failed', { timeout: 10000 });
   const c = await saved(page);
   expect([c.mission, c.recruits, c.soldiers.filter((s: any) => s.status === 'dead').length]).toEqual([0, 98, 2]);
+});
+
+test('X and G are separate weapons', async ({ page }) => {
+  await begin(page);
+  await wh(page, '(() => { w.specials.rocket = 1; w.specials.grenade = 2; w.special = "rocket"; w.units.filter(u => u.team === 1).forEach(u => { u.x = 20; u.y = 20; }); })()');
+  const left = (): Promise<number[]> => wh(page, '[w.specials.rocket, w.specials.grenade]');
+  await page.mouse.move(900, 200);
+  await page.keyboard.press('g');
+  await expect.poll(left).toEqual([1, 1]);
+  await page.keyboard.press('x');
+  await expect.poll(left).toEqual([0, 1]);
+  await page.keyboard.press('x'); // pressed during the reload; empty: says so and leaves the grenades alone
+  await expect(page.locator('#hud .toast')).toHaveText('Rocket launcher: none left');
+  expect(await left()).toEqual([0, 1]);
 });
 
 test('pause, audio unlock and music', async ({ page }) => {

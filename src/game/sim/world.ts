@@ -50,9 +50,10 @@ export class World {
     this.def = def;
     this.map = buildMap(def);
     this.rng = new Rng(def.seed * 31 + seed);
-    this.diff = DIFFICULTIES[difficulty];
+    const ease = def.ease ?? 1, base = DIFFICULTIES[difficulty];
+    this.diff = { ...base, reaction: base.reaction * ease, enemySpread: base.enemySpread * ease };
     for (const k of SPECIALS) this.specials[k] = Math.ceil((def.specials[k as 'rocket'] ?? 0) * this.diff.heavy);
-    this.special = SPECIALS.find((k) => this.specials[k]! > 0) ?? 'grenade';
+    this.special = ['rocket', 'grenade', ...SPECIALS].find((k) => this.specials[k]! > 0) ?? 'grenade';
     const [sx, sy] = [(def.start[0] + 0.5) * TILE, (def.start[1] + 0.5) * TILE];
     squad.slice(0, 5).forEach((m, i) => {
       const w = WEAPONS[m.weapon]!, pos = this.freeSpot(sx + ((i % 3) - 1) * 18, sy + Math.floor(i / 3) * 18);
@@ -183,22 +184,22 @@ export class World {
   /** Fires the shared special from the closest selected soldier. A tank uses its cannon instead. */
   useSpecial(ids: number[], x: number, y: number, kind = this.special): boolean {
     const alive = ids.map((id) => this.unit(id)).filter((u): u is Unit => !!u?.alive);
-    for (const v of new Set(alive.filter((u) => u.inside).map((u) => this.body(u)))) if (v.def.heavy && v.ai === null && this.specialCool <= 0) {
+    for (const v of new Set(alive.filter((u) => u.inside).map((u) => this.body(u)))) if (v.def.heavy && v.ai === null && (kind === 'rocket' || kind === this.special) && this.specialCool <= 0) {
       this.specialCool = 1 / WEAPONS[v.def.heavy]!.fireRate;
       this.launch(v, WEAPONS[v.def.heavy]!, x, y, 1);
       return true;
     }
     const u = alive.filter((s) => !s.inside && this.depth(s) < 2).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
     if (!u || this.specialCool > 0) return false;
-    if (!(this.specials[kind]! > 0)) { this.specialCool = 0.4; this.emit({ t: 'empty', x: u.x, y: u.y, id: u.id }); return false; }
+    if (!(this.specials[kind]! > 0)) { this.specialCool = 0.4; this.emit({ t: 'empty', x: u.x, y: u.y, id: u.id, s: kind }); return false; }
     const w = WEAPONS[kind]!;
     this.specials[kind]!--;
     this.specialCool = w.reloadTime * rankBonus(u.rank).reload;
     u.aim = Math.atan2(y - u.y, x - u.x);
     this.launch(u, w, x, y, rankBonus(u.rank).spread);
-    if (!(this.specials[this.special]! > 0)) this.cycleSpecial();
     return true;
   }
+  /** Only the player changes the selected special. It never switches by itself when it runs dry. */
   cycleSpecial(): void {
     for (let i = 1; i <= SPECIALS.length; i++) { const k = SPECIALS[(SPECIALS.indexOf(this.special) + i) % SPECIALS.length]!; if (this.specials[k]! > 0) { this.special = k; return; } }
   }
@@ -481,7 +482,7 @@ export class World {
       return;
     } else {
       this.specials[p.type] = (this.specials[p.type] ?? 0) + Math.ceil((p.type === 'mine' || p.type === 'smoke' ? 2 : 3) * this.diff.heavy);
-      if (!(this.specials[this.special]! > 0)) this.special = p.type;
+      if (SPECIALS.every((k) => k === p.type || !this.specials[k])) this.special = p.type;
     }
     p.alive = false;
     this.emit({ t: 'pickup', x: p.x, y: p.y, s: p.type, id: u.id });

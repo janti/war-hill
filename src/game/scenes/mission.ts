@@ -3,7 +3,7 @@ import { audio } from '../audio/audio.ts';
 import { MISSIONS } from '../data/missions.ts';
 import { insignia } from '../data/ranks.ts';
 import { REMARKS, type RemarkKind } from '../data/text.ts';
-import { WEAPONS } from '../data/weapons.ts';
+import { SPECIAL_KEYS, SPECIALS, WEAPONS } from '../data/weapons.ts';
 import { bakeTerrain } from '../rendering/terrain.ts';
 import { T } from '../sim/map.ts';
 import { TILE } from '../sim/nav.ts';
@@ -28,7 +28,7 @@ export class MissionScene extends Phaser.Scene {
   private views = new Map<number, View>(); private props: (Img | null)[] = []; private bits: Bit[] = []; private shotPool: Img[] = []; private patchPool: Img[] = []; private minePool: Img[] = []; private pickupViews: Img[] = [];
   private decals!: Phaser.GameObjects.RenderTexture; private marks: Img[] = []; private zones!: Phaser.GameObjects.Graphics; private lines!: Phaser.GameObjects.Graphics; private tracers: { a: GameEvent; t: number }[] = [];
   private acc = 0; private left = false; private right = false; private combo = false; private leftAt = -1; private orderAt = 0; private mx = 0; private my = 0; private keys: Record<string, boolean> = {};
-  private free = false; private cx = 0; private cy = 0; private endT = 0; private bubbleAt = 0; private bubbles: { el: Phaser.GameObjects.Text; id: number; t: number }[] = []; private data0!: MissionData; private weather: Img[] = [];
+  private free = false; private cx = 0; private cy = 0; private endT = 0; private queued: { kind: string; x: number; y: number } | null = null; private bubbleAt = 0; private bubbles: { el: Phaser.GameObjects.Text; id: number; t: number }[] = []; private data0!: MissionData; private weather: Img[] = [];
   private orderMark!: Img; private clean: (() => void)[] = []; frameMs = 0;
 
   constructor() { super('mission'); }
@@ -36,7 +36,7 @@ export class MissionScene extends Phaser.Scene {
   create(): void {
     const def = MISSIONS[this.data0.index]!, w = (this.world = new World(def, this.data0.squad, app.campaign!.difficulty, this.data0.seed));
     this.views = new Map(); this.props = []; this.bits = []; this.shotPool = []; this.patchPool = []; this.minePool = []; this.pickupViews = []; this.marks = []; this.tracers = []; this.bubbles = []; this.weather = []; this.clean = [];
-    this.acc = 0; this.left = this.right = this.combo = false; this.leftAt = -1; this.keys = {}; this.free = false; this.paused = false; this.endT = 0; this.bubbleAt = 3;
+    this.acc = 0; this.left = this.right = this.combo = false; this.leftAt = -1; this.keys = {}; this.free = false; this.paused = false; this.queued = null; this.endT = 0; this.bubbleAt = 3;
     const W = w.map.w * TILE, H = w.map.h * TILE;
     if (this.textures.exists('ground')) this.textures.remove('ground');
     this.textures.addCanvas('ground', bakeTerrain(w.map));
@@ -93,19 +93,19 @@ export class MissionScene extends Phaser.Scene {
       if (e.repeat) return;
       const n = /^Digit([1-5])$/.exec(e.code);
       if (n) this.select(Number(n[1]) - 1);
+      const kind = SPECIALS.find((k) => e.code === `Key${SPECIAL_KEYS[k]}`);
+      if (kind) this.special(kind);
       switch (e.code) {
         case 'KeyQ': this.selectAll(); break;
         case 'KeyE': this.world.swapWeapon(this.sel()); audio.play('reload'); break;
         case 'KeyT': this.world.cycleSpecial(); audio.play('click'); break;
         case 'KeyR': for (const id of this.sel()) this.world.reload(this.world.unit(id)!); break;
-        case 'KeyG': { const c = this.cursor(); this.world.useSpecial(this.sel(), c.x, c.y, 'grenade'); break; }
-        case 'KeyX': this.special(); break;
         case 'KeyF': if (!this.world.takeWeapon(this.sel())) this.world.interact(this.sel()); break;
         case 'Space': e.preventDefault(); this.free = false; break;
       }
     });
   }
-  release(): void { this.left = this.right = this.combo = false; this.leftAt = -1; this.keys = {}; if (this.world) this.world.setFire(this.world.players().map((u) => u.id), 0, 0, false); }
+  release(): void { this.queued = null; this.left = this.right = this.combo = false; this.leftAt = -1; this.keys = {}; if (this.world) this.world.setFire(this.world.players().map((u) => u.id), 0, 0, false); }
   setPaused(p: boolean): void { if (this.endT > 0) return; this.paused = p; if (p) this.release(); app.showPause(p); }
   retreat(): void { this.world.end('failed', 'You ordered a tactical departure.'); this.setPaused(false); }
   sel(): number[] { return this.selected.filter((id) => this.world.unit(id)?.alive); }
@@ -117,7 +117,11 @@ export class MissionScene extends Phaser.Scene {
     if (lead && was < all.length && all.some((u) => Math.hypot(u.x - lead.x, u.y - lead.y) > 110)) this.world.orderMove(this.selected, this.world.body(lead).x, this.world.body(lead).y);
   }
   cursor(): { x: number; y: number } { const p = this.cameras.main.getWorldPoint(this.mx, this.my); return { x: p.x, y: p.y }; }
-  private special(): void { const c = this.cursor(); this.world.useSpecial(this.sel(), c.x, c.y); }
+  /** A press during the reload is remembered and fired when ready, so no key press gets lost. */
+  private special(kind = this.world.special): void {
+    const c = this.cursor();
+    if (this.world.specialCool > 0) this.queued = { kind, ...c }; else this.world.useSpecial(this.sel(), c.x, c.y, kind);
+  }
   private order(): void {
     const c = this.cursor();
     this.leftAt = -1; this.orderAt = this.time.now + 220;
@@ -125,7 +129,8 @@ export class MissionScene extends Phaser.Scene {
     this.orderMark.setPosition(c.x, c.y).setAlpha(1).setScale(1);
   }
   private control(dt: number): void {
-    const now = this.time.now, w = this.world;
+    const now = this.time.now, w = this.world, q = this.queued;
+    if (q && w.specialCool <= 0) { this.queued = null; w.useSpecial(this.sel(), q.x, q.y, q.kind); }
     if (this.left && !this.combo && ((this.leftAt > 0 && now >= this.leftAt) || (this.leftAt < 0 && now > this.orderAt))) this.order();
     const c = this.cursor();
     w.setFire(this.sel(), c.x, c.y, this.right && !this.combo);
@@ -354,7 +359,7 @@ export class MissionScene extends Phaser.Scene {
       case 'order': this.snd('order', e.x, e.y); this.remark('move', u, 0.05); break;
       case 'kill': this.remark('kill', u, 0.14); break;
       case 'hurt': this.snd('hurt', e.x, e.y); this.remark('hurt', u, 0.2); break;
-      case 'empty': this.snd('empty', e.x, e.y); if (u?.soldierId) this.remark('ammo', u, 0.3); break;
+      case 'empty': if (e.s) this.hud.toast(`${WEAPONS[e.s]!.displayName}: none left`); this.snd('empty', e.x, e.y); if (u?.soldierId) this.remark('ammo', u, 0.3); break;
       case 'pickup': this.snd('pickup', e.x, e.y); this.hud.toast(e.s!.startsWith('weapon:') ? WEAPONS[e.s!.slice(7)]!.displayName : { ammo: 'Ammunition', medkit: 'Patched up', rocket: 'Rockets', grenade: 'Grenades', gl: 'Launcher grenades', smoke: 'Smoke', mine: 'Mines' }[e.s!] ?? e.s!); break;
       case 'spawn': this.puff(e.x, e.y, 'dust', 1); break;
       case 'wave': this.hud.toast('Company is coming'); audio.play('alarm', 0.8); break;

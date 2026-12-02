@@ -97,6 +97,13 @@ describe('saves', () => {
     delete c.stats; delete c.nextRun;
     expect(parse(JSON.stringify({ version: 1, campaign: c }))?.stats.attempts).toBe(0);
   });
+  it('moves version 2 campaigns past the new opening missions', () => {
+    const at = (mission: number): number => parse(JSON.stringify({ version: 2, campaign: { ...start(), mission } }))!.mission;
+    expect([at(0), at(1), at(9), at(18)]).toEqual([0, 5, 13, 22]);
+    const c = { ...start(), mission: 3, active: { runId: 1, mission: 3, participants: [1] } };
+    expect(parse(JSON.stringify({ version: 2, campaign: c }))!.active!.mission).toBe(7);
+    expect(parse(serialize(c))!.mission).toBe(3);
+  });
   it('keeps a corrupted save and falls back', () => {
     const s = mem();
     saveCampaign(s, start());
