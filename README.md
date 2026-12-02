@@ -33,7 +33,7 @@ By mission ten you will have a favourite. That is when it starts to hurt.
 
 - **22 missions in 6 environments:** jungle, desert, snow, countryside, city and military base.
 - **14 weapons**, from the trusty SMG to flamethrowers, rockets and mines. *"Remember where you put it."*
-- **Slapstick physics.** The fallen shout on the way down, and hop if somebody keeps shooting.
+- **The dead have opinions.** Keep shooting a body and it loses its hat, its uniform and finally its patience. Wasted ammunition is deducted from your wages, and complaints are posted at the station.
 - **Almost everything breaks.** Flatten huts, set off chains of fuel barrels, or drop a bridge from under a tank.
 - **Jeeps, light armour, tanks and motorboats**, some of them yours.
 - **Enemies that look and listen.** They cannot see through walls, but they do hear gunfire. A quiet gun changes the plan.

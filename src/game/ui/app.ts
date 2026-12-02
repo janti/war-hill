@@ -151,14 +151,14 @@ export class App {
   missionEnded(w: World): void {
     const c = this.campaign!, kills: Record<number, number> = {};
     for (const u of w.units) if (u.soldierId) kills[u.soldierId] = u.kills;
-    const d = finishMission(c, this.run, { success: w.outcome === 'success', seconds: Math.round(w.time), kills, optional: !!w.optional?.done });
+    const d = finishMission(c, this.run, { success: w.outcome === 'success', seconds: Math.round(w.time), kills, optional: !!w.optional?.done, complaints: w.complaints });
     this.save();
     if (d) this.debrief(d, w); else this.act('tohill', '');
   }
   private debrief(d: Debrief, w: World): void {
     const c = this.campaign!, row = (id: number, extra: string): string => { const s = soldier(c, id)!; return `<li>${sprite(s.status === 'dead' ? graveFrame(s) : 'player_0_0', 1.6)}<div><b>${esc(s.name)}</b>${this.badge(s)}${extra}</div></li>`; };
     if (d.promotions.length) window.setTimeout(() => audio.jingle('promotion'), 700);
-    this.panel('debrief', `<p class="over">${esc(w.def.name)}</p><h2 class="${d.success ? 'good' : 'bad'}">${d.success ? 'Mission Complete' : 'Mission Failed'}</h2><p class="intel">${rating(d.success, d.casualties.length, this.runSquad, d.seconds)}${w.failReason ? `. ${esc(w.failReason)}` : ''}</p><ul class="roster">${d.survivors.map((id) => { const p = d.promotions.find((x) => x.id === id); return row(id, p ? `<small class="promo">Promoted to ${RANKS[p.to]!.name}! "${REMARKS.promoted[id % 3]}"</small>` : ''); }).join('')}${d.casualties.map((id) => row(id, `<q>${esc(soldier(c, id)!.death!.epitaph)}</q>`)).join('')}</ul><dl><dt>Eliminations</dt><dd>${d.kills}</dd><dt>Duration</dt><dd>${time(d.seconds)}</dd>${w.optional ? `<dt>Bonus</dt><dd>${d.optional ? 'Done' : 'Missed'}</dd>` : ''}<dt>Recruits left</dt><dd>${d.recruits}</dd></dl><footer><button data-a="tohill" class="hot">Back to the hill</button></footer>`, true);
+    this.panel('debrief', `<p class="over">${esc(w.def.name)}</p><h2 class="${d.success ? 'good' : 'bad'}">${d.success ? 'Mission Complete' : 'Mission Failed'}</h2><p class="intel">${rating(d.success, d.casualties.length, this.runSquad, d.seconds)}${w.failReason ? `. ${esc(w.failReason)}` : ''}</p><ul class="roster">${d.survivors.map((id) => { const p = d.promotions.find((x) => x.id === id); return row(id, p ? `<small class="promo">Promoted to ${RANKS[p.to]!.name}! "${REMARKS.promoted[id % 3]}"</small>` : ''); }).join('')}${d.casualties.map((id) => row(id, `<q>${esc(soldier(c, id)!.death!.epitaph)}</q>`)).join('')}</ul><dl><dt>Eliminations</dt><dd>${d.kills}</dd><dt>Duration</dt><dd>${time(d.seconds)}</dd>${w.optional ? `<dt>Bonus</dt><dd>${d.optional ? 'Done' : 'Missed'}</dd>` : ''}${w.wasted ? `<dt>Ammunition wasted on the dead</dt><dd>${w.wasted}, deducted from wages</dd>` : ''}${w.complaints ? `<dt>Complaints received</dt><dd>${w.complaints}</dd>` : ''}<dt>Recruits left</dt><dd>${d.recruits}</dd></dl><footer><button data-a="tohill" class="hot">Back to the hill</button></footer>`, true);
   }
 }
 export const app = new App();

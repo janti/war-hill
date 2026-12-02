@@ -31,7 +31,7 @@ export function validateCampaign(c: unknown): c is Campaign {
   const ids = (v: unknown): boolean => Array.isArray(v) && v.length <= 5 && v.every((i) => list.some((s) => s.id === i));
   if (!ids(c.squad)) return false;
   if (c.active !== null && !(obj(c.active) && int(c.active.runId, 1) && int(c.active.mission) && ids(c.active.participants))) return false;
-  return obj(c.stats) && int(c.stats.attempts) && int(c.stats.wins) && typeof c.stats.seconds === 'number';
+  return obj(c.stats) && int(c.stats.attempts) && int(c.stats.wins) && typeof c.stats.seconds === 'number' && (c.stats.complaints === undefined || int(c.stats.complaints));
 }
 
 export const serialize = (c: Campaign): string => JSON.stringify({ version: SAVE_VERSION, campaign: c });

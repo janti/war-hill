@@ -181,7 +181,8 @@ export class HillScene extends Phaser.Scene {
     }
     if (riders.length) this.callTrain(riders);
     const c = app.campaign, row = (a: string, b: string | number): string => a + String(b).padStart(17 - a.length);
-    this.board.setText(['DEPARTURES', row('FRONT', 'ONE WAY'), row('RETURN', 'CANCELLED'), row('WAITING', n), row('FALLEN', c ? fallen(c).length : 0)]);
+    const angry = c?.stats.complaints ?? 0;
+    this.board.setText(['DEPARTURES', row('FRONT', 'ONE WAY'), row('RETURN', 'CANCELLED'), row('WAITING', n), row('FALLEN', c ? fallen(c).length : 0), ...(angry ? [row('COMPLAINTS', angry)] : [])]).setFontSize(angry ? 5.2 : 6);
   }
   get queueInfo(): { visible: number; graves: number; total: number } { return { visible: this.crowd.length, graves: this.graves.size, total: this.shown }; }
 

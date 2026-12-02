@@ -10,6 +10,9 @@ export const EPITAPHS = [
   'Last words: "What does this do?"', 'Won the raffle. Wrong raffle.', 'Outstanding in this field.', 'Survived the canteen. Not the mission.',
 ] as const;
 
+/** Signs held up by skeletons that have had enough. */
+export const SIGNS = ['Happy now?', 'Already dead.', 'Seriously?', 'I have a union.', 'Ask my lawyer.', 'Off duty.', 'Was it the hat?', 'Closed for lunch.', 'One star.'] as const;
+
 export const REMARKS = {
   promoted: ['I just got promoted!', "That's probably bad.", 'Does it come with a chair?'],
   move: ['Wrong way, boss!', 'On my way. Reluctantly.', 'Is it lunchtime yet?', 'Walking. My favourite.', 'After you. No, really.'],

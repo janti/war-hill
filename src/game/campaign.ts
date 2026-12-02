@@ -18,9 +18,9 @@ export interface Campaign {
   recruits: number; nextId: number; nextRun: number;
   soldiers: Soldier[]; squad: number[];
   active: ActiveRun | null;
-  stats: { attempts: number; wins: number; seconds: number };
+  stats: { attempts: number; wins: number; seconds: number; /** Letters from the dead. */ complaints?: number };
 }
-export interface RunResult { success: boolean; seconds: number; kills: Record<number, number>; optional: boolean }
+export interface RunResult { success: boolean; seconds: number; kills: Record<number, number>; optional: boolean; complaints?: number }
 export interface Promotion { id: number; from: number; to: number }
 export interface Debrief { success: boolean; survivors: number[]; casualties: number[]; promotions: Promotion[]; kills: number; seconds: number; optional: boolean; recruits: number }
 
@@ -131,6 +131,7 @@ export function finishMission(c: Campaign, runId: number, r: RunResult): Debrief
     if (to > from) promotions.push({ id, from, to });
   }
   c.stats.seconds += r.seconds;
+  if (r.complaints) c.stats.complaints = (c.stats.complaints ?? 0) + r.complaints;
   if (r.success) { c.stats.wins++; c.mission = run.mission + 1; }
   return { success: r.success, survivors, casualties, promotions, kills, seconds: r.seconds, optional: r.optional, recruits: c.recruits };
 }

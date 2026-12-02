@@ -9,7 +9,7 @@ import { CROSS_TIERS, crossTier, graveFrame, graveSlots } from '../../src/game/g
 import { bridgeRunsEast, footPass, waterDepth } from '../../src/game/sim/map.ts';
 import { TILE } from '../../src/game/sim/nav.ts';
 import { validateAll, validateMission } from '../../src/game/sim/validate.ts';
-import { World, type Unit } from '../../src/game/sim/world.ts';
+import { corpseStage, World, type Unit } from '../../src/game/sim/world.ts';
 import { playBot, squadOf } from '../bot.ts';
 
 const lab = (o: Partial<MissionDef> = {}, objective: ObjectiveDef = { type: 'survive', seconds: 999, text: 't' }): MissionDef => ({
@@ -152,6 +152,7 @@ describe('damage', () => {
   });
   it('bodies hop when shot, do not stop bullets and earn nothing', () => {
     const w = world({}, undefined, 'rifle', 1), u = w.players()[0]!, dead = dummy(w, 'infantry', 5, 8), behind = dummy(w, 'infantry', 8, 8);
+    behind.hp = 200; // lives long enough for several bullets to pass over the body
     w.kill(dead, 0, 0);
     run(w, 0.5);
     const x = dead.x, kills = u.kills;
@@ -160,9 +161,23 @@ describe('damage', () => {
     expect(w.events.filter((e) => e.t === 'jolt' && e.id === dead.id).length).toBeGreaterThan(1);
     expect(dead.x).toBeGreaterThan(x);
     expect([behind.alive, dead.alive, u.kills]).toEqual([false, false, kills + 1]);
+    w.setFire([u.id], 0, 0, false);
+    run(w, 0.3);
     w.events.length = 0;
     w.explode(dead.x + 10, dead.y, 50, 50, 0);
+    expect([dead.hits, w.wasted, w.complaints]).toEqual([7, 0, 1]); // stray bullets did not count, the blast did
     expect(w.events.some((e) => e.t === 'jolt' && e.n! > 3)).toBe(true);
+  });
+  it('deliberate shots take a body apart stage by stage and end up on the bill', () => {
+    expect([0, 1, 2, 3, 5, 7, 8, 9, 30].map(corpseStage)).toEqual([0, 1, 1, 2, 3, 4, 4, 5, 5]);
+    const w = world({}, undefined, 'smg', 1), u = w.players()[0]!, dead = dummy(w, 'infantry', 5, 8);
+    w.kill(dead, 0, 0);
+    run(w, 0.5);
+    const seen = new Set<number>();
+    for (let i = 0; i < 360; i++) { w.setFire([u.id], dead.x, dead.y, true); w.step(); seen.add(corpseStage(dead.hits)); }
+    expect([...seen]).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(w.complaints).toBe(1);
+    expect(w.wasted).toBeGreaterThanOrEqual(9);
   });
   it('barrels chain', () => {
     const w = world({ props: [{ type: 'barrel', x: 14, y: 8, n: 4 }] });

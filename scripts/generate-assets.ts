@@ -109,6 +109,30 @@ CIV.forEach((l, i) => {
   add(`civ${i}_fall`, person(l, 2, 1).rot(70, 32, 26));
 });
 
+// The dead fall apart in cartoon stages: 1 skull, 2 ribs, 3 boxer shorts. Clean bones only.
+const BONE = 0xf0ead8, BONE2 = 0xc8bfa4;
+function remains(l: Look, stage: 1 | 2 | 3): Px {
+  const a = person(l, 0, 0), p = new Px(22, 28), from = [0, 13, 20, 99][stage]!;
+  for (let y = from; y < 28; y++) for (let x = 0; x < 22; x++) if (a.get(x, y) >= 0 && a.get(x, y) !== OUT) p.set(x, y, a.get(x, y));
+  // Skull with a surprised grin.
+  p.ell(10.5, 6.5, 5, 4.6, BONE).rect(8, 10, 6, 2, BONE).rect(8, 6, 2, 3, OUT).rect(12, 6, 2, 3, OUT).set(10, 9, OUT).set(11, 9, OUT); for (const x of [9, 11, 13]) p.set(x, 11, OUT);
+  if (stage > 1) { p.rect(10, 12, 2, 8, BONE); for (const y of [13, 15, 17]) p.rect(7, y, 8, 1, BONE).set(6, y + 1, BONE2).set(15, y + 1, BONE2); p.line(5, 13, 4, 18, BONE, 1).line(16, 13, 17, 18, BONE, 1).rect(3, 18, 2, 2, BONE).rect(17, 18, 2, 2, BONE); }
+  if (stage > 2) { p.rect(6, 19, 10, 3, 0xf8f8f4).rect(6, 22, 4, 1, 0xf8f8f4).rect(12, 22, 4, 1, 0xf8f8f4); for (const x of [7, 10, 13]) p.set(x, 20, 0xe03040).set(x + 1, 20, 0xe03040).set(x, 21, 0xe03040); p.rect(8, 23, 1, 3, BONE).rect(13, 23, 1, 3, BONE).rect(6, 26, 3, 1, BONE).rect(13, 26, 3, 1, BONE); }
+  return p.outline();
+}
+for (const [id, l] of Object.entries(LOOKS)) {
+  add(`${id}_c1`, remains(l, 1).rot(-90, 32, 22)); add(`${id}_c2`, remains(l, 2).rot(-90, 32, 22));
+  const h = new Px(16, 10); if (l.style === 'helmet' || l.style === 'hood') h.ell(7.5, 5, 6, 4.4, l.hat).rect(1, 6, 14, 2, dark(l.hat, 0.22)).ell(5, 3, 2, 1, light(l.hat, 0.4)); else h.rect(2, 3, 11, 4, l.hat).rect(1, 6, 13, 2, dark(l.hat, 0.3)).rect(3, 3, 5, 1, light(l.hat, 0.25)); add(`${id}_hat`, h.outline());
+}
+add('skel', remains(LOOKS.player!, 3).rot(-90, 32, 22));
+{ // Sits up with folded legs and one arm raised for the sign.
+  const s = remains(LOOKS.player!, 3), p = new Px(26, 26); for (let y = 0; y < 22; y++) for (let x = 0; x < 22; x++) if (s.get(x, y) >= 0) p.set(x + 2, y, s.get(x, y));
+  p.rect(4, 21, 18, 1, BONE).rect(2, 22, 7, 1, BONE).rect(17, 22, 7, 1, BONE).rect(1, 20, 2, 3, BONE).rect(23, 20, 2, 3, BONE).line(18, 13, 22, 6, BONE).rect(22, 4, 2, 3, BONE); add('skel_sit', p.outline()); }
+{ const p = new Px(28, 16); p.line(3, 12, 14, 9, BONE, 2).line(10, 13, 24, 12, BONE2, 2).line(7, 7, 18, 13, BONE, 1).rect(18, 8, 6, 1, BONE).rect(17, 10, 7, 1, BONE2).ell(12, 5, 4.4, 3.8, BONE).rect(10, 4, 2, 2, OUT).rect(13, 4, 2, 2, OUT).rect(10, 8, 5, 1, BONE2).rect(3, 10, 5, 2, 0xf8f8f4).set(5, 10, 0xe03040); add('bones', p.outline()); }
+add('deb_bone', new Px(8, 5).rect(1, 2, 6, 1, BONE).rect(0, 1, 2, 1, BONE).rect(0, 3, 2, 1, BONE).rect(6, 1, 2, 1, BONE).rect(6, 3, 2, 1, BONE));
+add('deb_cloth', new Px(6, 5).poly([[0, 1], [4, 0], [6, 3], [3, 5]], 0xffffff).rect(2, 2, 2, 1, 0xc8c8c8));
+{ const p = new Px(14, 17); p.rect(1, 1, 12, 15, 0xf8f4e4); for (const y of [3, 5, 7]) p.rect(3, y, 8, 1, 0xa0a0a8); p.rect(3, 10, 8, 4, 0xd83838).rect(4, 11, 6, 2, 0xf8d8d0).rect(5, 11, 1, 2, 0xd83838).rect(8, 11, 1, 2, 0xd83838); add('form', p.outline()); }
+
 // --- weapons and projectiles: they point right ------------------------------------------------------
 const gun = (n: string, w: number, f: (p: Px) => void): void => { const p = new Px(w, 8); f(p); add(n, p.outline()); };
 const M = 0x50545c, M2 = 0x7c828c, WD = 0x8c5c34;

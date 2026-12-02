@@ -2,21 +2,21 @@ import Phaser from 'phaser';
 import { audio } from '../audio/audio.ts';
 import { MISSIONS } from '../data/missions.ts';
 import { insignia } from '../data/ranks.ts';
-import { REMARKS, type RemarkKind } from '../data/text.ts';
+import { REMARKS, SIGNS, type RemarkKind } from '../data/text.ts';
 import { SPECIAL_KEYS, SPECIALS, WEAPONS } from '../data/weapons.ts';
 import { bakeTerrain, groundDetails } from '../rendering/terrain.ts';
 import { bridgeRunsEast, T, waterDepth, type Prop } from '../sim/map.ts';
 import { TILE } from '../sim/nav.ts';
 import { hash } from '../sim/noise.ts';
 import { markers } from '../sim/objectives.ts';
-import { STEP, World, type GameEvent, type SquadMember, type Unit } from '../sim/world.ts';
+import { corpseStage, STEP, World, type GameEvent, type SquadMember, type Unit } from '../sim/world.ts';
 import { app } from '../ui/app.ts';
 import { Hud } from '../ui/hud.ts';
 
 export interface MissionData { index: number; squad: SquadMember[]; seed: number }
 type Img = Phaser.GameObjects.Image;
-interface View { body: Img; gun: Img | null; shadow: Img; ring: Img | null; rank: Phaser.GameObjects.Text | null; step: number; die: number; depth: number; /** Remaining hop of a body, 1 to 0, and its height. */ hop: number; kick: number }
-interface Bit { o: Img; vx: number; vy: number; vz: number; z: number; g: number; life: number; max: number; spin: number; grow: number; fade: boolean; stain: string; on: boolean; y0: number }
+interface View { body: Img; gun: Img | null; shadow: Img; ring: Img | null; rank: Phaser.GameObjects.Text | null; step: number; die: number; depth: number; /** Remaining hop of a body, 1 to 0, and its height. */ hop: number; kick: number; stage: number }
+interface Bit { o: Img; vx: number; vy: number; vz: number; z: number; g: number; life: number; max: number; spin: number; grow: number; fade: boolean; stain: string; on: boolean; y0: number; tint: number }
 
 const MAX_BITS = 420, MAX_BODIES = 50, NATURE = new Set(['palm', 'bush', 'pine', 'oak', 'cactus', 'rock']);
 /** Aim angle to sprite facing and mirroring. */
@@ -216,7 +216,7 @@ export class MissionScene extends Phaser.Scene {
     const veh = !!u.def.veh, gun = veh ? this.turretFrame(u) : WEAPONS[u.weapon]!.spriteId;
     const v: View = {
       body: this.add.image(u.x, u.y, 'atlas', veh ? u.def.sprite : `${u.def.sprite}_0_0`).setOrigin(0.5, veh ? 0.5 : 0.86), gun: u.def.id === 'prisoner' ? null : this.add.image(u.x, u.y, 'atlas', gun).setOrigin(0.3, 0.5),
-      shadow: this.add.image(u.x, u.y, 'atlas', veh ? 'shadow_big' : 'shadow').setDepth(-700), ring: null, rank: null, step: 0, die: 0, depth: 0, hop: 0, kick: 1,
+      shadow: this.add.image(u.x, u.y, 'atlas', veh ? 'shadow_big' : 'shadow').setDepth(-700), ring: null, rank: null, step: 0, die: 0, depth: 0, hop: 0, kick: 1, stage: 0,
     };
     if (u.soldierId) {
       v.ring = this.add.image(u.x, u.y, 'atlas', 'ring').setDepth(-690);
@@ -269,13 +269,37 @@ export class MissionScene extends Phaser.Scene {
     const deep = this.world.terrainAt(u.x, u.y) === T.WATER && !this.world.propAt(u.x, u.y)?.def.bridge;
     if (deep && k >= 0.8) { this.anim('splash', 3, u.x, u.y, 120, 1.6); v.body.destroy(); v.shadow.destroy(); v.die = -1; return; }
     if (k < 1) { v.body.setDepth(u.y); return; }
-    // Shot bodies hop and flail; the hop starts again with every hit.
-    v.hop = Math.max(0, v.hop - dt * 3.4);
-    const z = Math.sin(v.hop * Math.PI) * 9 * v.kick, beat = Math.floor(v.hop * 9);
-    v.body.setOrigin(0.5, 0.5).setFrame(`${u.def.sprite}_${v.hop > 0.1 ? ['dead', 'die1', 'die0', 'die1'][beat % 4]! : 'dead'}`).setPosition(u.x, u.y - 2 - z).setRotation(v.hop > 0 ? Math.sin(v.hop * 16) * 0.45 * v.hop : 0).setDepth(z > 1 ? u.y : -640);
+    // A hit makes the body twitch; the look depends on how often it was shot on purpose.
+    v.hop = Math.max(0, v.hop - dt * 4.2);
+    const z = Math.sin(v.hop * Math.PI) * 4 * v.kick, st = v.stage, sit = st === 4;
+    v.body.setOrigin(0.5, sit ? 0.9 : 0.5).setFrame(st === 5 ? 'bones' : sit ? 'skel_sit' : st === 3 ? 'skel' : st ? `${u.def.sprite}_c${st}` : `${u.def.sprite}_dead`).setPosition(u.x, u.y - (sit ? -5 : 2) - z).setRotation(v.hop > 0 ? Math.sin(v.hop * 18) * 0.3 * v.hop : 0).setDepth(z > 1 || sit ? u.y : -640);
     v.shadow.setVisible(z > 1).setPosition(u.x, u.y);
     // Only the most recent bodies stay loose; older ones become part of the ground.
-    if (!this.bodies.includes(u)) { this.bodies.push(u); if (this.bodies.length > MAX_BODIES) { const o = this.bodies.shift()!, q = this.views.get(o.id)!; this.stamp(`${o.def.sprite}_dead`, o.x, o.y - 2, 1); q.body.destroy(); q.shadow.destroy(); q.die = -1; } }
+    if (!this.bodies.includes(u)) { this.bodies.push(u); if (this.bodies.length > MAX_BODIES) { const o = this.bodies.shift()!, q = this.views.get(o.id)!; this.stamp(q.body.frame.name, o.x, o.y - 2, 1); q.body.destroy(); q.shadow.destroy(); q.die = -1; } }
+  }
+  /** What falls off, and who complains, when a body reaches the next stage. */
+  private undress(u: Unit, v: View, stage: number, a: number): void {
+    const x = u.x, y = u.y, fly = (f: string, n: number, up: number, stain: string, tint = 0xffffff): void => {
+      for (let i = 0; i < n; i++) { const b = a + (Math.random() - 0.5) * 2.6, s = 25 + Math.random() * 60; this.bit(f, x, y, { z: 6, vz: up * (0.7 + Math.random() * 0.6), g: 240, vx: Math.cos(b) * s, vy: Math.sin(b) * s * 0.6, life: 2.5, spin: 9, fade: false, stain, tint }); }
+    };
+    const coat = { player: 0x4f86c6, prisoner: 0xf08c30, sniper: 0x6c6a3c, gunner: 0x9c5a28, grenadier: 0xb87030 }[u.def.sprite] ?? 0xb04a3a;
+    if (stage === 1) { fly(`${u.def.sprite}_hat`, 1, 130, `${u.def.sprite}_hat`); this.snd('pickup', x, y, 0.4); } else if (stage < 4) { fly('deb_cloth', 9, 90, '', coat); this.snd('rip', x, y); } else if (stage === 4) {
+      // Sits up and holds a sign.
+      const el = this.add.text(x + 12, y - 24, SIGNS[Math.floor(Math.random() * SIGNS.length)]!, { fontFamily: '"Trebuchet MS", sans-serif', fontStyle: 'bold', fontSize: '8px', color: '#3c2414', backgroundColor: '#f0dca8', padding: { x: 4, y: 3 }, resolution: 4 }).setOrigin(0.5, 1).setDepth(9890).setRotation(-0.06);
+      this.snd('rattle', x, y); audio.play('quack');
+      this.time.addEvent({ delay: 60, repeat: 60, callback: () => { if (v.stage !== 4 || !v.body.active) el.destroy(); else el.setPosition(u.x + 12, u.y - 20); } });
+      this.time.delayedCall(4200, () => el.destroy());
+    } else {
+      fly('deb_bone', 9, 130, 'deb_bone'); this.snd('crash', x, y, 0.5);
+      // The paperwork arrives from above.
+      const f = this.add.image(x, y - 70, 'atlas', 'form').setDepth(9880);
+      this.tweens.add({ targets: f, y: y - 4, duration: 1500, ease: 'Sine.In' }); this.tweens.add({ targets: f, x: x + 9, rotation: 0.35, duration: 375, yoyo: true, repeat: 1, ease: 'Sine.InOut' });
+      this.time.delayedCall(1520, () => {
+        this.stamp('form', x, y - 4, 1); f.destroy(); audio.play('stamp', 0.8);
+        const t = this.add.text(x, y - 14, 'DECEASED. AGAIN.', { fontFamily: 'Impact, "Arial Black", sans-serif', fontSize: '11px', color: '#e04038', stroke: '#fff4dc', strokeThickness: 3, resolution: 4 }).setOrigin(0.5, 1).setDepth(9891).setRotation(-0.1).setScale(1.7);
+        this.tweens.add({ targets: t, scale: 1, duration: 130 }); this.tweens.add({ targets: t, alpha: 0, delay: 1500, duration: 400, onComplete: () => t.destroy() });
+      });
+    }
   }
   private stamp(f: string, x: number, y: number, a: number, tint = 0xffffff): void { const fr = this.textures.getFrame('atlas', f); this.decals.drawFrame('atlas', f, Math.round(x - fr.width / 2), Math.round(y - fr.height / 2), a, tint); }
   private pool(list: Img[], i: number, f: string): Img { return (list[i] ??= this.add.image(0, 0, 'atlas', f)).setFrame(f).setVisible(true); }
@@ -315,9 +339,9 @@ export class MissionScene extends Phaser.Scene {
   private bit(f: string, x: number, y: number, o: Partial<Bit>): void {
     let b = this.bits.find((q) => !q.on);
     if (!b) { if (this.bits.length >= MAX_BITS) return; b = { o: this.add.image(0, 0, 'atlas', f) } as Bit; this.bits.push(b); }
-    Object.assign(b, { vx: 0, vy: 0, vz: 0, z: 0, g: 0, life: 0.5, max: 0.5, spin: 0, grow: 0, fade: true, stain: '', on: true, y0: y }, o);
+    Object.assign(b, { vx: 0, vy: 0, vz: 0, z: 0, g: 0, life: 0.5, max: 0.5, spin: 0, grow: 0, fade: true, stain: '', on: true, y0: y, tint: 0xffffff }, o);
     b.max = b.life;
-    b.o.setFrame(f).setPosition(x, y - b.z).setVisible(true).setAlpha(1).setScale(1).setRotation(b.spin ? Math.random() * 6 : 0).setDepth(y + 10).setTint(0xffffff);
+    b.o.setFrame(f).setPosition(x, y - b.z).setVisible(true).setAlpha(1).setScale(1).setRotation(b.spin ? Math.random() * 6 : 0).setDepth(y + 10).setTint(b.tint);
   }
   private drawBits(dt: number): void {
     for (const b of this.bits) {
@@ -407,6 +431,8 @@ export class MissionScene extends Phaser.Scene {
         const v = u && this.views.get(u.id);
         if (!v || v.die < 0) break;
         v.hop = 1; v.kick = Math.min(2.6, 0.7 + e.n! * 0.5 + Math.random() * 0.4);
+        while (v.stage < corpseStage(u.hits)) this.undress(u, v, ++v.stage, e.a!);
+        if (v.stage > 2) { this.snd('rattle', e.x, e.y, 0.8); this.bit('deb_bone', e.x, e.y, { z: 4, vz: 60, g: 260, vx: (Math.random() - 0.5) * 70, vy: (Math.random() - 0.5) * 30, life: 1, spin: 12 }); break; }
         this.snd('blood', e.x, e.y, 0.8);
         for (let i = 0; i < 3 * blood; i++) { const a = e.a! + (Math.random() - 0.5) * 2, s = 15 + Math.random() * 55; this.bit('drop', e.x, e.y, { z: 4, vz: 30 + Math.random() * 50, g: 260, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, life: 1, fade: false, stain: i ? '' : `spat${Math.floor(Math.random() * 4)}` }); }
         break;

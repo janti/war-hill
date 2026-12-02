@@ -10,6 +10,8 @@ import { evalObjective, newObjective, type ObjectiveState } from './objectives.t
 import { Rng } from './rng.ts';
 
 export const STEP = 1 / 60;
+/** 0 intact, 1 skull, 2 ribs, 3 boxer shorts, 4 sits up and complains, 5 heap of bones. */
+export const corpseStage = (hits: number): number => (hits <= 0 ? 0 : Math.min(5, Math.ceil(hits / 2)));
 export type AiState = 'IDLE' | 'PATROL' | 'ALERT' | 'CHASE' | 'ATTACK' | 'REPOSITION' | 'RETREAT' | 'DEAD';
 export interface Ai {
   state: AiState; notice: number; t: number; thinkAt: number; home: Pt; patrol: Pt[]; leg: number;
@@ -22,7 +24,7 @@ export interface Unit {
   weapon: string; spare: string; mag: number; reserve: number; spareMag: number; reloadT: number; cool: number;
   firing: boolean; fx: number; fy: number; burn: number; kills: number;
   soldierId: number; rank: number; /** Vehicle unit id when riding. */ inside: number; crew: number[];
-  tag: string; tower: number; ai: Ai | null; follow: number; speedMul: number; lastHitBy: number; /** A body ignores hits until this moment. */ joltAt: number;
+  tag: string; tower: number; ai: Ai | null; follow: number; speedMul: number; lastHitBy: number; /** A body ignores hits until this moment. */ joltAt: number; /** Deliberate hits on a body, see corpseStage. */ hits: number;
 }
 export interface Shot { x: number; y: number; vx: number; vy: number; left: number; w: Weapon; team: number; src: number; dmg: number; ox: number; oy: number; z: number; total: number }
 export interface Patch { x: number; y: number; r: number; t: number; kind: 'fire' | 'smoke' }
@@ -43,6 +45,7 @@ export class World {
   outcome: 'playing' | 'success' | 'failed' = 'playing'; failReason = '';
   navVersion = 0; pendingBooms: { at: number; x: number; y: number; r: number; d: number; src: number }[] = [];
   /** When the capture zone was first held; starts the counterattack clock. */ counterAt = 0; private counters: MissionDef['enemies'] = [];
+  /** Rounds deliberately fired into the dead, and how many of them complained about it. */ wasted = 0; complaints = 0;
   waves: MissionDef['enemies']; shotsFired = 0;
   private nextId = 1;
 
@@ -89,7 +92,7 @@ export class World {
     const u: Unit = {
       id: this.nextId++, team, def, x, y, hp: def.hp, maxHp: def.hp, alive: true, aim: this.rng.range(0, 6.28), dir: 0, moving: false, path: [], goal: null,
       stuck: 0, repath: 0, lx: x, ly: y, weapon: def.weapon, spare: '', mag: w.magazineSize, reserve: -1, spareMag: 0, reloadT: 0, cool: 0,
-      firing: false, fx: x, fy: y, burn: 0, kills: 0, soldierId: 0, rank: 0, inside: 0, crew: [], tag, tower: -1, follow: 0, speedMul: 1, lastHitBy: 0, joltAt: 0,
+      firing: false, fx: x, fy: y, burn: 0, kills: 0, soldierId: 0, rank: 0, inside: 0, crew: [], tag, tower: -1, follow: 0, speedMul: 1, lastHitBy: 0, joltAt: 0, hits: 0,
       ai: { state: 'IDLE', notice: 0, t: this.rng.range(0, 3), thinkAt: this.rng.range(0, 0.25), home: [x, y], patrol: [], leg: 0, seen: null, target: 0, burst: 0, pause: this.rng.range(0.2, 0.8), heavy: this.rng.range(1.5, 3), route: false },
     };
     this.units.push(u);
@@ -298,9 +301,12 @@ export class World {
 
   /** Returns true when the projectile is spent. */
   /** A hit on a body: it slides a little and the renderer makes it hop. Nothing else in the game depends on it. */
-  private jolt(u: Unit, a: number, force: number): void {
-    u.joltAt = this.time + 0.09;
-    const x = u.x + Math.cos(a) * force * 2.5, y = u.y + Math.sin(a) * force * 2.5;
+  private jolt(u: Unit, a: number, force: number, hits: number): void {
+    u.joltAt = this.time + 0.17;
+    const was = corpseStage(u.hits);
+    u.hits += hits;
+    if (was < 4 && corpseStage(u.hits) >= 4) this.complaints++;
+    const x = u.x + Math.cos(a) * force * 1.5, y = u.y + Math.sin(a) * force * 1.5;
     if (footPass(this.map, Math.floor(x / TILE), Math.floor(y / TILE))) { u.x = x; u.y = y; }
     this.emit({ t: 'jolt', x: u.x, y: u.y, a, n: force, id: u.id });
   }
@@ -309,7 +315,12 @@ export class World {
     if (s.x < 0 || s.y < 0 || s.x > W || s.y > H) return true;
     const flame = s.w.projectileType === 'flame', grow = flame ? 8 : 2;
     // Bullets pass through bodies, so they never give cover.
-    if (!flame && !s.w.blastRadius) for (const u of this.units) if (!u.alive && !u.def.veh && this.time >= u.joltAt && Math.abs(u.x - s.x) < 11 && Math.abs(u.y - s.y) < 9) this.jolt(u, Math.atan2(s.vy, s.vx), 1);
+    if (!flame && !s.w.blastRadius) for (const u of this.units) if (!u.alive && !u.def.veh && this.time >= u.joltAt && Math.abs(u.x - s.x) < 11 && Math.abs(u.y - s.y) < 9) {
+      // Only shots aimed at the body count; stray bullets of a firefight just make it twitch.
+      const k = this.unit(s.src), meant = !!k && k.team === 0 && k.firing && Math.hypot(k.fx - u.x, k.fy - u.y) < 30;
+      if (meant) this.wasted++;
+      this.jolt(u, Math.atan2(s.vy, s.vx), 1, meant ? 1 : 0);
+    }
     for (const u of this.units) {
       if (!this.hostile(s.team, u) || u.tower >= 0) continue;
       if (Math.abs(u.x - s.x) > 24 || Math.hypot(u.x - s.x, u.y - s.y) > u.def.r + grow) continue;
@@ -370,7 +381,7 @@ export class World {
   }
   explode(x: number, y: number, r: number, dmg: number, src: number, pierce = 0.8): void {
     this.emit({ t: 'boom', x, y, n: r });
-    for (const u of this.units) if (!u.alive && !u.def.veh && this.time >= u.joltAt && Math.hypot(u.x - x, u.y - y) < r) this.jolt(u, Math.atan2(u.y - y, u.x - x), 3.5);
+    for (const u of this.units) if (!u.alive && !u.def.veh && this.time >= u.joltAt && Math.hypot(u.x - x, u.y - y) < r) this.jolt(u, Math.atan2(u.y - y, u.x - x), 3.5, u.hits < 7 ? 7 - u.hits : 3);
     for (const u of this.units) {
       if (!u.alive || u.inside || u.tower >= 0) continue;
       const d = Math.max(0, Math.hypot(u.x - x, u.y - y) - u.def.r);

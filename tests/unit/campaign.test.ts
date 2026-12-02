@@ -72,6 +72,13 @@ describe('missions and death', () => {
     expect(fallen(c).map((s) => s.death!.order)).toEqual([0]);
     expect([c.mission, rankOf(c.soldiers[1]!)]).toEqual([0, 0]);
   });
+  it('collects complaints, and old saves simply have none', () => {
+    const c = start(2), run = beginMission(c)!;
+    finishMission(c, run.runId, { success: true, seconds: 1, kills: {}, optional: false, complaints: 3 });
+    expect(c.stats.complaints).toBe(3);
+    expect(parse(serialize(c))!.stats.complaints).toBe(3);
+    expect(parse(serialize(start(1)))!.stats.complaints).toBeUndefined();
+  });
   it('resumes an interrupted run with survivors and no second attempt', () => {
     const c = start(3), run = beginMission(c)!;
     die(c, 2);
