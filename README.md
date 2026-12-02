@@ -16,7 +16,7 @@ You will not bring everybody home.
 
 Recruits wait at the station with their suitcases, dozing, drinking coffee and trying not to look up. The departure board is honest: *Front, one way. Return, cancelled.* Every soldier you lose gets a grave on the terraces above, and nobody ever comes back. Not by retrying, not by reloading.
 
-- **Their rank is on the stone.** Ten ranks, from Recruit to Colonel.
+- **Their rank is on the stone.** Ten ranks, from Recruit to Colonel. Every promotion means straighter shots, faster reloads and longer range. None of it stops bullets.
 - **Their service is in the cross.** A rookie gets two planks. A veteran of fourteen missions gets gold and a wreath.
 - **Their epitaph is unhelpful.** *"Thought cover was optional."*
 

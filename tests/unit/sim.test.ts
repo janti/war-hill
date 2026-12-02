@@ -179,6 +179,19 @@ describe('damage', () => {
     expect(w.complaints).toBe(1);
     expect(w.wasted).toBeGreaterThanOrEqual(9);
   });
+  it('a colonel shoots straighter and farther than a recruit, but dies just as easily', () => {
+    const test = (rank: number): { wide: number; reach: number; hp: number } => {
+      const w = new World(lab(), squadOf(1, 'smg', rank)), u = w.players()[0]!;
+      let wide = 0, n = 0, reach = 0;
+      for (let i = 0; i < 400; i++) { u.mag = 30; u.cool = 0; w.shots.length = 0; w.fire(u, u.x + 200, u.y, w.skill(u).spread); const s = w.shots[0]!; wide += Math.abs(Math.atan2(s.vy, s.vx)); reach = s.left; n++; }
+      return { wide: wide / n, reach, hp: u.maxHp };
+    };
+    const a = test(0), b = test(9);
+    expect(b.wide / a.wide).toBeGreaterThan(0.45);
+    expect(b.wide / a.wide).toBeLessThan(0.65);
+    expect(b.reach / a.reach).toBeCloseTo(1.15);
+    expect(b.hp).toBe(a.hp);
+  });
   it('barrels chain', () => {
     const w = world({ props: [{ type: 'barrel', x: 14, y: 8, n: 4 }] });
     w.damageProp(w.map.props[0]!, 99, 0);

@@ -13,7 +13,7 @@ Terraced cemetery with stone walls, stairs, bell tower and gravedigger above a r
 
 ## Campaign
 Recruits: Weekend Warrior 150, Standard Issue 100, Meat Grinder 60. Every soldier consumes one. Dead never return. Failure resurrects nobody. No living soldiers and no recruits = campaign over.
-Ranks: Recruit, Private, PFC, Corporal, Sergeant, Staff Sergeant, Lieutenant, Captain, Major, Colonel. XP: participation, survival, kills, objective. Bonuses (accuracy, reload, reaction) modest and capped.
+Ranks: Recruit, Private, PFC, Corporal, Sergeant, Staff Sergeant, Lieutenant, Captain, Major, Colonel. XP: participation, survival, kills, objective. Bonuses grow evenly to Colonel: 45% tighter aim, 30% faster reload, 25% faster reaction, 15% longer range; never health or damage. Shown in barracks and on promotion.
 Difficulty changes reactions and ammo, never enemy health.
 
 ## Controls

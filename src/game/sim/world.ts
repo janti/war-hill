@@ -143,6 +143,8 @@ export class World {
   }
   /** Water depth under a person: 0 dry, 1 wading, 2 swimming. Vehicles count as dry. */
   depth(u: Unit): 0 | 1 | 2 { return u.def.veh || u.tower >= 0 ? 0 : waterDepth(this.map, Math.floor(u.x / TILE), Math.floor(u.y / TILE)); }
+  /** Bonuses of a soldier, or of the driver when a vehicle shoots. The enemy has none. */
+  skill(u: Unit): ReturnType<typeof rankBonus> { return rankBonus(u.soldierId ? u.rank : this.unit(u.crew[0] ?? 0)?.rank ?? 0); }
   los(x0: number, y0: number, x1: number, y1: number, smoke = true): boolean {
     const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 8);
     for (let i = 1; i < n; i++) {
@@ -274,18 +276,19 @@ export class World {
     }
     this.emit({ t: w.projectileType === 'lob' && w.id !== 'gl' ? 'throw' : 'shot', x: ox, y: oy, a: base, s: w.id, id: u.id });
     this.noise(u, w.noise);
+    const far = this.skill(u).range;
     for (let i = 0; i < w.pelletCount; i++) {
       const a = base + (this.rng.next() + this.rng.next() - 1) * w.spread * spread;
       if (w.projectileType === 'hitscan') { this.hitscan(u, w, ox, oy, a); continue; }
       // Enemy bullets fly slower: alert players can dodge them.
       const slow = u.team === 1 ? (w.projectileType === 'bullet' ? 0.58 : 0.8) : 1;
       const v = w.projectileSpeed * slow * (w.pelletCount > 1 ? this.rng.range(0.9, 1.1) : 1);
-      const reach = w.projectileType === 'lob' ? Math.max(20, Math.min(w.range, dist) * (1 + (this.rng.next() - 0.5) * w.spread * 3 * spread)) : w.range;
+      const reach = w.projectileType === 'lob' ? Math.max(20, Math.min(w.range * far, dist) * (1 + (this.rng.next() - 0.5) * w.spread * 3 * spread)) : w.range * far;
       this.shots.push({ x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, left: reach, total: reach, w, team: u.team, src: u.id, dmg: w.damage, ox: u.x, oy: u.y, z: 0 });
     }
   }
   private hitscan(u: Unit, w: Weapon, ox: number, oy: number, a: number): void {
-    const s: Shot = { x: ox, y: oy, vx: Math.cos(a) * 6, vy: Math.sin(a) * 6, left: w.range, total: w.range, w, team: u.team, src: u.id, dmg: w.damage, ox: u.x, oy: u.y, z: 0 };
+    const s: Shot = { x: ox, y: oy, vx: Math.cos(a) * 6, vy: Math.sin(a) * 6, left: w.range * this.skill(u).range, total: w.range, w, team: u.team, src: u.id, dmg: w.damage, ox: u.x, oy: u.y, z: 0 };
     while (s.left > 0) { s.x += s.vx; s.y += s.vy; s.left -= 6; if (this.collide(s)) break; }
     this.emit({ t: 'run', x: ox, y: oy, x2: s.x, y2: s.y });
   }
@@ -546,7 +549,7 @@ export class World {
       else if (u.team === 0 && !u.firing && u.soldierId) thinkFriend(this, u);
       else if (u.firing && (u.soldierId || u.crew.length)) {
         u.aim = Math.atan2(u.fy - u.y, u.fx - u.x);
-        this.fire(u, u.fx, u.fy, rankBonus(u.soldierId ? u.rank : this.unit(u.crew[0]!)?.rank ?? 0).spread * (u.moving && !u.def.veh ? 1.25 : 1));
+        this.fire(u, u.fx, u.fy, this.skill(u).spread * (u.moving && !u.def.veh ? 1.25 : 1));
       }
       if (u.def.id === 'prisoner') this.escort(u);
       if (!u.def.fixed || u.def.veh?.move === 'ground') this.move(u);

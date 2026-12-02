@@ -18,10 +18,15 @@ export function rankForXp(xp: number): number {
   for (let i = 0; i < RANKS.length; i++) if (xp >= RANKS[i]!.xp) r = i;
   return r;
 }
-/** Modest, capped at Colonel: 25% tighter spread, 20% faster reload, 25% faster reaction. */
-export function rankBonus(rank: number): { spread: number; reload: number; reaction: number } {
+/** Grows evenly and is capped at Colonel: 45% tighter aim, 30% faster reload, 25% faster reaction, 15% longer range. Never health or damage: veterans must stay mortal. */
+export function rankBonus(rank: number): { spread: number; reload: number; reaction: number; range: number } {
   const k = Math.min(Math.max(rank, 0), 9) / 9;
-  return { spread: 1 - 0.25 * k, reload: 1 - 0.2 * k, reaction: 1 - 0.25 * k };
+  return { spread: 1 - 0.45 * k, reload: 1 - 0.3 * k, reaction: 1 - 0.25 * k, range: 1 + 0.15 * k };
+}
+/** The bonuses in words, for the barracks and promotions. */
+export function rankPerks(rank: number): string {
+  const b = rankBonus(rank), pc = (v: number): string => `${Math.round(Math.abs(1 - v) * 100)}%`;
+  return rank <= 0 ? 'No bonuses yet' : `${pc(b.spread)} tighter aim, ${pc(b.reload)} faster reload, ${pc(b.range)} longer range`;
 }
 export function insignia(rank: number): string {
   const r = RANKS[rank]!;

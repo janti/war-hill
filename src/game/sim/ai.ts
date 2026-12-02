@@ -138,7 +138,7 @@ function shoot(w: World, u: Unit): void {
 
 /** Soldiers without a trigger order defend themselves at short range. */
 export function thinkFriend(w: World, u: Unit): void {
-  if ((Math.floor(w.time * 60) + u.id * 5) % 12 === 0) u.lastHitBy = nearestVisible(w, u, WEAPONS[u.weapon]!.range * 0.62)?.id ?? 0;
+  if ((Math.floor(w.time * 60) + u.id * 5) % 12 === 0) u.lastHitBy = nearestVisible(w, u, WEAPONS[u.weapon]!.range * rankBonus(u.rank).range * 0.62)?.id ?? 0;
   const t = w.unit(u.lastHitBy);
   if (!t || !t.alive || t.team !== 1) return;
   u.aim = Math.atan2(t.y - u.y, t.x - u.x);

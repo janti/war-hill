@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { beginMission, fallen, fillSquad, finishMission, isOver, living, newCampaign, rankOf, recordDeath, recruitReplacements, toggleSquad, vacancies } from '../../src/game/campaign.ts';
-import { RANKS, rankBonus, rankForXp } from '../../src/game/data/ranks.ts';
+import { RANKS, rankBonus, rankForXp, rankPerks } from '../../src/game/data/ranks.ts';
 import { KEYS, loadCampaign, parse, saveCampaign, serialize, type Store } from '../../src/game/save.ts';
 
 const start = (n = 3) => { const c = newCampaign('standard', 42); recruitReplacements(c, n); return c; };
@@ -46,7 +46,10 @@ describe('ranks', () => {
     expect(RANKS).toHaveLength(10);
     RANKS.forEach((r, i) => { expect(rankForXp(r.xp)).toBe(i); if (i) expect(rankForXp(r.xp - 1)).toBe(i - 1); });
     expect(rankBonus(50)).toEqual(rankBonus(9));
-    expect(rankBonus(9).spread).toBeGreaterThanOrEqual(0.7);
+    expect(Object.values(rankBonus(0))).toEqual([1, 1, 1, 1]);
+    const top = rankBonus(9);
+    expect([top.spread, top.reload, top.reaction, top.range].map((v) => Math.round(v * 100))).toEqual([55, 70, 75, 115]);
+    expect(rankPerks(9)).toBe('45% tighter aim, 30% faster reload, 15% longer range');
   });
 });
 
