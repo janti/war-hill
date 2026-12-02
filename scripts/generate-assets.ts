@@ -1,5 +1,5 @@
 // Deterministic pixel-art generator: `npm run assets` writes public/assets/atlas.png and atlas.json.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { PROPS } from '../src/game/data/props.ts';
 import { Rng } from '../src/game/sim/rng.ts';
@@ -269,12 +269,21 @@ for (const [n, p] of order) {
   frames[n] = { frame: { x, y, w: p.w, h: p.h }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, w: p.w, h: p.h }, sourceSize: { w: p.w, h: p.h } };
   x += p.w + 2; row = Math.max(row, p.h);
 }
-const H = y + row + 1, raw = Buffer.alloc((W * 4 + 1) * H);
+const H = y + row + 1;
+const png = (W: number, H: number, pos: [Px, number, number][]): Buffer => {
+const raw = Buffer.alloc((W * 4 + 1) * H);
 for (const [p, ox, oy] of pos) for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) { const c = p.get(i, j); if (c < 0) continue; const o = (oy + j) * (W * 4 + 1) + 1 + (ox + i) * 4; raw[o] = c >> 16; raw[o + 1] = (c >> 8) & 255; raw[o + 2] = c & 255; raw[o + 3] = p.a[j * p.w + i]!; }
 const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const chunk = (t: string, d: Buffer): Buffer => { const b = Buffer.concat([Buffer.from(t, 'latin1'), d]); let c = 0xffffffff; for (const v of b) c = table[(c ^ v) & 255]! ^ (c >>> 8); const o = Buffer.alloc(b.length + 8); o.writeUInt32BE(d.length, 0); b.copy(o, 4); o.writeUInt32BE((c ^ 0xffffffff) >>> 0, b.length + 4); return o; };
 const head = Buffer.alloc(13); head.writeUInt32BE(W, 0); head.writeUInt32BE(H, 4); head.set([8, 6, 0, 0, 0], 8);
-mkdirSync('public/assets', { recursive: true });
-writeFileSync('public/assets/atlas.png', Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]));
+return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+};
+writeFileSync('public/assets/atlas.png', png(W, H, pos));
+{
+  const s = new Px(32, 32).rect(0, 0, 32, 32, 0x74c0ec).ell(16, 36, 24, 20, 0x80b84c).ell(16, 38, 24, 20, 0x6ca844), g = sprites.find(([n]) => n === 'grave0')![1], q = sprites.find(([n]) => n === 'player_1_0')![1], big = new Px(256, 256);
+  s.blit(g, 17, 11).blit(q, 1, 3);
+  for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) big.set(i, j, s.get(i >> 3, j >> 3));
+  writeFileSync('electron/icon.png', png(256, 256, [[big, 0, 0]]));
+}
 writeFileSync('public/assets/atlas.json', JSON.stringify({ frames, meta: { image: 'atlas.png', size: { w: W, h: H }, scale: '1' } }));
 console.log(`${sprites.length} sprites, atlas ${W}x${H}`);

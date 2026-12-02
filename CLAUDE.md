@@ -1,7 +1,7 @@
 # WAR HILL - operating manual
 
 Browser game, spiritual successor to Cannon Fodder (1993). Small squads, big explosions, permanent death, dark humour.
-Everything (art, music, names, maps, code) is original. Static site: no backend, no accounts.
+Everything (art, music, names, maps, code) is original. Ships as a standalone Windows game (Electron) and as a static site: no backend, no accounts, no network.
 
 ## Resume protocol
 1. Read docs/STATE.md, then the top of docs/TASKS.md. `git status`.
@@ -13,6 +13,7 @@ Memory: docs/GAME_SPEC.md (rules), STATE.md (now), TASKS.md (backlog), DECISIONS
 ## Commands
 - `npm run dev` / `build` / `typecheck` / `test` (Vitest) / `test:e2e` (Playwright)
 - `npm run assets` regenerates public/assets/atlas.* (only after editing scripts/generate-assets.ts; output is committed)
+- `npm run desktop` runs the Electron game; `npm run desktop:build` writes installer and portable exe to release/; then `npm run test:desktop`
 - `npm run validate` checks mission structure and reachability
 
 ## Conventions

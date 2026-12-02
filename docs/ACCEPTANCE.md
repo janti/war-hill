@@ -16,5 +16,6 @@ Levels: Not started, Implemented, Tested (automated), Verified (seen in the brow
 | Debrief, promotion, briefing, pause | Verified or Tested in the browser |
 | Barracks, memorial list, credits | Implemented, not looked at |
 | Audio | Starts after input (Tested); not judged by ear |
+| Packaged Windows game: start, play, save, quit | Tested; installer built but not run |
 | Performance | Measured, see STATE.md |
 | Mission length 3-8 min for people | Not verified |

@@ -1,7 +1,7 @@
 {
   "name": "war-hill",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,16 +11,62 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "assets": "node scripts/generate-assets.ts",
-    "validate": "node scripts/validate-missions.ts"
-  },
-  "dependencies": {
-    "phaser": "^3.90.0"
+    "validate": "node scripts/validate-missions.ts",
+    "desktop": "npm run build && electron .",
+    "desktop:build": "npm run build && electron-builder --win --publish never",
+    "test:desktop": "playwright test -c playwright.desktop.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "phaser": "^3.90.0",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
     "vitest": "^3.2.7"
+  },
+  "description": "War Hill: small squads, big trouble.",
+  "author": "War Hill",
+  "main": "electron/main.mjs",
+  "build": {
+    "appId": "game.warhill.desktop",
+    "productName": "War Hill",
+    "directories": {
+      "output": "release",
+      "buildResources": "electron"
+    },
+    "files": [
+      "dist/**",
+      "electron/main.mjs"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "electron/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "War-Hill-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "War-Hill-Portable-${version}.${ext}"
+    }
   }
 }
