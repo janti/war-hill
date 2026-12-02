@@ -1,0 +1,146 @@
+import type Phaser from 'phaser';
+import { audio } from '../audio/audio.ts';
+import { beginMission, fallen, fillSquad, finishMission, isOver, living, newCampaign, rankOf, recordDeath, recruitReplacements, soldier, toggleSquad, vacancies, type Campaign, type Debrief, type Soldier } from '../campaign.ts';
+import { DIFFICULTIES, type DifficultyId } from '../data/difficulty.ts';
+import { MISSIONS, unlockedWeapons } from '../data/missions.ts';
+import { insignia, RANKS } from '../data/ranks.ts';
+import { rating, REMARKS } from '../data/text.ts';
+import { PRIMARIES, SPECIALS, WEAPONS } from '../data/weapons.ts';
+import { loadCampaign, loadSettings, saveCampaign, saveSettings, type Settings } from '../save.ts';
+import type { HillScene } from '../scenes/hill.ts';
+import type { MissionData, MissionScene } from '../scenes/mission.ts';
+import type { Unit, World } from '../sim/world.ts';
+
+export const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+let atlas: Record<string, { frame: { x: number; y: number; w: number; h: number } }> = {};
+/** An atlas sprite as plain HTML. */
+export function sprite(f: string, k = 2): string {
+  const r = atlas[f]?.frame;
+  return r ? `<i class="spr" style="width:${r.w * k}px;height:${r.h * k}px;background-position:${-r.x * k}px ${-r.y * k}px;background-size:${1024 * k}px auto"></i>` : '';
+}
+const time = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** Owns campaign, settings and menus; scenes ask it for data and report results. */
+export class App {
+  game!: Phaser.Game; campaign: Campaign | null = null; settings: Settings; freshGraves = new Set<number>(); private root!: HTMLElement; private run = 0; private runSquad = 0;
+  constructor() { this.settings = loadSettings(localStorage); }
+
+  start(game: Phaser.Game): void {
+    this.game = game;
+    atlas = (game.cache.json.get('atlasData') as { frames: typeof atlas }).frames;
+    this.root = document.getElementById('ui')!;
+    const r = loadCampaign(localStorage);
+    this.campaign = r.campaign;
+    audio.apply(this.settings);
+    const unlock = (): void => audio.unlock();
+    window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
+    this.root.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && !(b as HTMLButtonElement).disabled) { audio.play('click'); this.act(b.dataset.a!, b.dataset.v ?? ''); } });
+    this.root.addEventListener('input', (e) => { const i = e.target as HTMLInputElement; if (i.dataset.s) this.setting(i.dataset.s as keyof Settings, i.type === 'checkbox' ? i.checked : Number(i.value)); });
+    this.hillMenu();
+    if (r.notice) this.panel('notice', `<h2>About your save</h2><p>${esc(r.notice)}</p>${this.close()}`);
+  }
+  private save(): void { if (this.campaign && !saveCampaign(localStorage, this.campaign)) console.warn('Saving failed'); }
+  private hill(): HillScene { return this.game.scene.getScene('hill') as HillScene; }
+  private mission(): MissionScene { return this.game.scene.getScene('mission') as MissionScene; }
+  private next(): (typeof MISSIONS)[number] | undefined { return MISSIONS[this.campaign?.mission ?? 0]; }
+  nameOf(id: number): string { return this.campaign ? soldier(this.campaign, id)?.name ?? '?' : '?'; }
+
+  // --- DOM helpers -----------------------------------------------------------------------------
+  private layer(id: string): HTMLElement { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; this.root.append(e); } return e; }
+  private drop(...ids: string[]): void { for (const id of ids) document.getElementById(id)?.remove(); }
+  private panel(id: string, html: string, wide = false): void { this.drop('panel'); const e = this.layer('panel'); e.innerHTML = `<section class="box${wide ? ' wide' : ''}" data-panel="${id}" role="dialog">${html}</section>`; e.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true }); }
+  private close(label = 'Back'): string { return `<footer><button data-a="close">${label}</button></footer>`; }
+  private badge(s: Soldier): string { const r = rankOf(s); return `<small>${RANKS[r]!.name} <u>${insignia(r)}</u></small>`; }
+
+  // --- hill ----------------------------------------------------------------------------------------
+  hillMenu(): void {
+    this.drop('panel', 'grave');
+    const c = this.campaign, n = this.next(), won = !!c && c.mission >= MISSIONS.length, over = !!c && isOver(c), gap = c && n && !c.active ? vacancies(c, n.squad) : 0, b = (a: string, t: string, cls = '', off = false): string => `<button data-a="${a}" class="${cls}"${off ? ' disabled' : ''}>${t}</button>`;
+    this.layer('menu').innerHTML = `<header><h1>WAR HILL</h1><p>Small squads. Big trouble.</p></header><nav>
+      ${c && !won && !over ? (gap ? b('recruit', `Recruit ${gap}`, 'hot') : b(c.active ? 'continue' : 'brief', c.active ? 'Continue' : c.mission || c.stats.attempts ? 'Next Mission' : 'First Mission', 'hot')) : ''}
+      ${b('new', 'New Campaign', c && !over && !won ? '' : 'hot')}${b('barracks', 'Barracks', '', !c || !living(c).length)}${b('memorial', 'Memorial', '', !c)}${b('settings', 'Settings')}${b('credits', 'Credits')}</nav>
+      ${c ? `<aside><dl><dt>Active soldiers</dt><dd>${living(c).length}</dd><dt>Veterans</dt><dd>${living(c).filter((s) => s.survived > 0).length}</dd><dt>Fallen</dt><dd>${fallen(c).length}</dd><dt>Recruits waiting</dt><dd data-recruits>${c.recruits}</dd><dt>Missions</dt><dd>${Math.min(c.mission, MISSIONS.length)} / ${MISSIONS.length}</dd></dl>
+      <p>${won ? `You went home. ${fallen(c).length} did not.` : over ? 'Nobody left to send. The hill is full and the queue is empty.' : `${DIFFICULTIES[c.difficulty].name}. Next: ${esc(n!.name)}.`}</p></aside>` : '<aside><p>The hill is green and the queue is long. Start a campaign.</p></aside>'}
+      ${c ? `<div class="count">${c.recruits > 19 ? `+${c.recruits - 19} more in the queue` : c.recruits ? `${c.recruits} in the queue` : 'The queue is empty'}</div>` : ''}`;
+  }
+  showGrave(id: number): void {
+    const s = soldier(this.campaign!, id);
+    if (!s?.death) return;
+    this.layer('grave').innerHTML = `<article>${sprite(`grave${(s.id * 7) % 4}`, 4)}<div><h3>${esc(s.name)}</h3>${this.badge(s)}<p>Missions survived ${s.survived}. Eliminations ${s.kills}.<br>Fell in ${esc(s.death.missionName)}.</p><q>${esc(s.death.epitaph)}</q></div><button data-a="closeGrave" aria-label="Close">✕</button></article>`;
+  }
+  closeGrave(): void { this.drop('grave'); }
+
+  private act(a: string, v: string): void {
+    const c = this.campaign;
+    switch (a) {
+      case 'close': this.drop('panel'); if (this.game.scene.isActive('hill')) this.hillMenu(); else if (this.game.scene.isActive('mission')) this.showPause(true); break;
+      case 'closeGrave': this.closeGrave(); break;
+      case 'new': this.panel('new', `<h2>New campaign</h2>${c && !isOver(c) && c.mission < MISSIONS.length ? '<p class="warn">This ends your current campaign. Its soldiers and its hill are gone for good.</p>' : '<p>Pick how the paperwork should go.</p>'}<div class="picks">${Object.values(DIFFICULTIES).map((d) => `<button data-a="create" data-v="${d.id}"><b>${d.name}</b><small>${d.blurb}</small></button>`).join('')}</div>${this.close('Cancel')}`); break;
+      case 'create':
+        this.campaign = newCampaign(v as DifficultyId, Math.floor(Math.random() * 1e9)); this.save(); this.hill().syncGraves(); this.hill().syncQueue(); this.drop('panel'); this.hillMenu(); break;
+      case 'recruit': if (c) { recruitReplacements(c, this.next()!.squad); this.save(); this.hill().syncQueue(); this.hillMenu(); } break;
+      case 'brief': case 'continue': this.briefing(); break;
+      case 'launch': this.launch(); break;
+      case 'barracks': this.barracks(); break;
+      case 'toggle': if (c) { toggleSquad(c, Number(v), this.next()?.squad ?? 5); this.save(); this.barracks(); } break;
+      case 'weapon': if (c) { const s = soldier(c, Number(v))!, list = unlockedWeapons(c.mission), all = PRIMARIES.filter((w) => list.includes(w)); s.weapon = all[(all.indexOf(s.weapon) + 1) % all.length]!; this.save(); if (document.querySelector('[data-panel=briefing]')) this.briefing(); else this.barracks(); } break;
+      case 'memorial': this.memorial(); break;
+      case 'settings': this.settingsPanel(); break;
+      case 'credits': this.panel('credits', '<h2>Credits</h2><p>A love letter to small pixel soldiers of the early nineties. All art, music, maps and bad jokes are original and made of code.</p><p>No actual paperwork was harmed.</p><p><small>*Helmet remains property of the army.</small></p>' + this.close()); break;
+      case 'resume': this.mission().setPaused(false); break;
+      case 'retreat': this.drop('panel'); this.mission().retreat(); break;
+      case 'tohill': this.drop('panel', 'menu'); this.game.scene.stop('mission'); this.game.scene.start('hill'); this.hillMenu(); break;
+    }
+  }
+  private barracks(): void {
+    const c = this.campaign!, size = this.next()?.squad ?? 5, list = living(c).sort((a, b) => b.xp - a.xp || a.id - b.id);
+    c.squad = c.squad.slice(0, size);
+    this.panel('barracks', `<h2>Barracks</h2><p>Squad for the next mission: <b>${c.squad.length} of ${size}</b>${c.active ? ' (a mission is in progress; its squad is fixed)' : ''}</p><ul class="roster">${list.map((s) => { const on = c.squad.includes(s.id), nx = RANKS[rankOf(s) + 1]; return `<li class="${on ? 'on' : ''}">${sprite('player_0_0', 1.6)}<div><b>${esc(s.name)}</b>${this.badge(s)}<small>${s.survived} survived, ${s.kills} eliminations${nx ? `, ${nx.xp - s.xp} XP to ${nx.name}` : ''}</small></div><button data-a="weapon" data-v="${s.id}" title="${WEAPONS[s.weapon]!.blurb}">${WEAPONS[s.weapon]!.displayName}</button><button data-a="toggle" data-v="${s.id}"${c.active || (!on && c.squad.length >= size) ? ' disabled' : ''}>${on ? 'In squad' : 'Pick'}</button></li>`; }).join('')}</ul>${this.close()}`, true);
+  }
+  private memorial(): void {
+    const c = this.campaign!, list = fallen(c).reverse();
+    this.panel('memorial', `<h2>Memorial</h2>${list.length ? `<ul class="roster">${list.map((s) => `<li>${sprite(`grave${(s.id * 7) % 4}`, 2)}<div><b>${esc(s.name)}</b>${this.badge(s)}<small>${s.survived} survived, ${s.kills} eliminations. Fell in ${esc(s.death!.missionName)}.</small><q>${esc(s.death!.epitaph)}</q></div></li>`).join('')}</ul>` : '<p>Nobody yet. Enjoy the grass.</p>'}${this.close()}`, true);
+  }
+  private setting(k: keyof Settings, v: number | boolean): void { (this.settings as unknown as Record<string, number | boolean>)[k] = v; saveSettings(localStorage, this.settings); audio.apply(this.settings); }
+  private settingsPanel(): void {
+    const s = this.settings, r = (k: keyof Settings, t: string, max = 1): string => `<label>${t}<input type="range" min="0" max="${max}" step="0.05" value="${String(s[k])}" data-s="${k}"></label>`, x = (k: keyof Settings, t: string): string => `<label>${t}<input type="checkbox" data-s="${k}"${s[k] ? ' checked' : ''}></label>`;
+    this.panel('settings', `<h2>Settings</h2><div class="form">${r('master', 'Master volume')}${r('music', 'Music')}${r('effects', 'Effects')}${x('mute', 'Mute everything')}${r('blood', 'Blood', 2)}${x('shake', 'Screen shake')}</div>${this.controls()}${this.close()}`);
+  }
+  private controls(): string { return '<details><summary>Controls</summary><table>' + [['Left mouse', 'Move'], ['Right mouse', 'Fire, hold to keep firing'], ['Both buttons, X or Shift+right', 'Special weapon'], ['1-5, Q', 'Pick a soldier, whole squad'], ['E, T, R', 'Swap gun, next special, reload'], ['G, F', 'Grenade, use or take'], ['WASD, Space, wheel', 'Camera, centre, zoom'], ['Esc', 'Pause']].map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('') + '</table></details>'; }
+
+  // --- mission lifecycle ------------------------------------------------------------------------------
+  private briefing(): void {
+    const c = this.campaign!, m = MISSIONS[c.active?.mission ?? c.mission]!;
+    if (!c.active) fillSquad(c, m.squad);
+    const ids = (c.active?.participants ?? c.squad).filter((id) => soldier(c, id)?.status === 'active');
+    if (!ids.length) { c.active = null; this.save(); this.hillMenu(); return; }
+    this.save();
+    this.panel('briefing', `<p class="over">Operation ${c.mission + 1}</p><h2>${esc(m.name)}</h2><p class="goal">${esc(m.objective.text)}</p>${m.optional ? `<p><small>Bonus: ${esc(m.optional.text)}</small></p>` : ''}<p class="intel">${esc(m.briefing)}</p>${c.active ? '<p class="warn">This mission was interrupted. It restarts with the survivors.</p>' : ''}<ul class="roster">${ids.map((id) => soldier(c, id)!).map((s) => `<li>${sprite('player_0_0', 1.6)}<div><b>${esc(s.name)}</b>${this.badge(s)}</div><button data-a="weapon" data-v="${s.id}" title="${WEAPONS[s.weapon]!.blurb}">${WEAPONS[s.weapon]!.displayName}</button></li>`).join('')}</ul><p><small>Also packed: ${SPECIALS.filter((k) => m.specials[k as 'rocket']).map((k) => `${Math.ceil(m.specials[k as 'rocket']! * DIFFICULTIES[c.difficulty].heavy)} × ${WEAPONS[k]!.displayName.toLowerCase()}`).join(', ')}.</small></p><footer><button data-a="close">Back</button><button data-a="launch" class="hot">Start mission</button></footer>`, true);
+  }
+  private launch(): void {
+    const c = this.campaign!, run = beginMission(c);
+    if (!run) return this.hillMenu();
+    this.save();
+    this.run = run.runId; this.runSquad = run.participants.length;
+    this.drop('panel', 'menu', 'grave');
+    this.game.scene.stop('hill');
+    const data: MissionData = { index: run.mission, seed: run.runId, squad: run.participants.map((id) => { const s = soldier(c, id)!; return { soldierId: id, weapon: s.weapon, rank: rankOf(s) }; }) };
+    this.game.scene.start('mission', data);
+  }
+  /** Written to storage at once: a refresh cannot bring anybody back. */
+  soldierDied(u: Unit, w: World): void { if (recordDeath(this.campaign!, u.soldierId, u.kills, w.def.id, w.def.name)) { this.freshGraves.add(u.soldierId); this.save(); } }
+  showPause(on: boolean): void { if (on) this.panel('pause', `<h2>Paused</h2><p>The enemy has agreed to wait.</p><footer><button data-a="resume" class="hot">Resume</button><button data-a="settings">Settings</button><button data-a="retreat">Retreat</button></footer>${this.controls()}`); else this.drop('panel'); }
+  missionEnded(w: World): void {
+    const c = this.campaign!, kills: Record<number, number> = {};
+    for (const u of w.units) if (u.soldierId) kills[u.soldierId] = u.kills;
+    const d = finishMission(c, this.run, { success: w.outcome === 'success', seconds: Math.round(w.time), kills, optional: !!w.optional?.done });
+    this.save();
+    if (d) this.debrief(d, w); else this.act('tohill', '');
+  }
+  private debrief(d: Debrief, w: World): void {
+    const c = this.campaign!, row = (id: number, extra: string): string => { const s = soldier(c, id)!; return `<li>${sprite(s.status === 'dead' ? `grave${(s.id * 7) % 4}` : 'player_0_0', 1.6)}<div><b>${esc(s.name)}</b>${this.badge(s)}${extra}</div></li>`; };
+    if (d.promotions.length) window.setTimeout(() => audio.jingle('promotion'), 700);
+    this.panel('debrief', `<p class="over">${esc(w.def.name)}</p><h2 class="${d.success ? 'good' : 'bad'}">${d.success ? 'Mission Complete' : 'Mission Failed'}</h2><p class="intel">${rating(d.success, d.casualties.length, this.runSquad, d.seconds)}${w.failReason ? `. ${esc(w.failReason)}` : ''}</p><ul class="roster">${d.survivors.map((id) => { const p = d.promotions.find((x) => x.id === id); return row(id, p ? `<small class="promo">Promoted to ${RANKS[p.to]!.name}! "${REMARKS.promoted[id % 3]}"</small>` : ''); }).join('')}${d.casualties.map((id) => row(id, `<q>${esc(soldier(c, id)!.death!.epitaph)}</q>`)).join('')}</ul><dl><dt>Eliminations</dt><dd>${d.kills}</dd><dt>Duration</dt><dd>${time(d.seconds)}</dd>${w.optional ? `<dt>Bonus</dt><dd>${d.optional ? 'Done' : 'Missed'}</dd>` : ''}<dt>Recruits left</dt><dd>${d.recruits}</dd></dl><footer><button data-a="tohill" class="hot">Back to the hill</button></footer>`, true);
+  }
+}
+export const app = new App();
