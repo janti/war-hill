@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { fallen } from '../campaign.ts';
-import { graveSlots, hillTop } from '../graves.ts';
+import { fallen, rankName } from '../campaign.ts';
+import { graveFrame, graveSlots, hillTop } from '../graves.ts';
 import { Rng } from '../sim/rng.ts';
 import { audio } from '../audio/audio.ts';
 import { app } from '../ui/app.ts';
@@ -14,7 +14,7 @@ interface Leaver { s: Phaser.GameObjects.Image; sh: Phaser.GameObjects.Image; ci
 export class HillScene extends Phaser.Scene {
   private queue: Recruit[] = []; private leavers: Leaver[] = []; private graves = new Map<number, Phaser.GameObjects.Image>();
   private sway: { o: Phaser.GameObjects.Image; p: number; k: number }[] = []; private clouds: Phaser.GameObjects.Image[] = []; private birds: Phaser.GameObjects.Image[] = [];
-  private clerk!: Phaser.GameObjects.Image; private flag!: Phaser.GameObjects.Image; private rng = new Rng(7); private shown = -1; private clerkT = 4; private clerkF = 0;
+  private clerk!: Phaser.GameObjects.Image; private flag!: Phaser.GameObjects.Image; private rng = new Rng(7); private shown = -1; private label!: Phaser.GameObjects.Text; private clerkT = 4; private clerkF = 0;
 
   constructor() { super('hill'); }
   create(): void {
@@ -24,7 +24,7 @@ export class HillScene extends Phaser.Scene {
     for (let i = 0; i < 6; i++) this.clouds.push(this.add.image(i * 105 + 10, 14 + ((i * 37) % 48), 'atlas', `cloud${i % 3}`).setDepth(-99 + i).setScale(0.6 + (i % 3) * 0.25).setAlpha(0.92));
     for (let i = 0; i < 3; i++) this.birds.push(this.add.image(60 + i * 14, 40 + (i % 2) * 6, 'atlas', 'bird0').setDepth(-80));
     const img = (f: string, x: number, y: number): Phaser.GameObjects.Image => this.add.image(Math.round(x), Math.round(y), 'atlas', f).setOrigin(0.5, 1).setDepth(y);
-    for (const [x, s] of [[392, 1], [32, 1.1], [98, 0.75], [462, 0.9], [4, 0.8]] as const) { const t = img('bigtree', x, x === 392 ? 142 : hillTop(x) + 22).setScale(s); this.sway.push({ o: t, p: x, k: 0.012 }); }
+    for (const [x, s] of [[446, 1], [32, 1.1], [98, 0.75], [476, 0.8], [4, 0.8]] as const) { const t = img('bigtree', x, hillTop(x) + 22).setScale(s); this.sway.push({ o: t, p: x, k: 0.012 }); }
     this.flag = img('flag0', 290, 95);
     const r = new Rng(3);
     for (let i = 0; i < 190; i++) {
@@ -36,6 +36,7 @@ export class HillScene extends Phaser.Scene {
     img('desk', DESK + 8, ROAD + 3).setDepth(ROAD + 1);
     const sign = img('sign', DESK - 52, ROAD - 12).setDepth(ROAD - 12);
     this.add.text(sign.x, sign.y - 33, 'JOIN TODAY!\nFREE HELMET*', { fontFamily: 'Pixelify Sans, "Courier New", monospace', fontStyle: 'bold', fontSize: '8px', color: '#4a2c18', align: 'center', resolution: 4 }).setOrigin(0.5).setDepth(ROAD - 11);
+    this.label = this.add.text(0, 0, '', { fontFamily: '"Trebuchet MS", sans-serif', fontStyle: 'bold', fontSize: '7px', color: '#fff8e4', backgroundColor: '#2c2024', align: 'center', padding: { x: 3, y: 2 }, resolution: 4 }).setOrigin(0.5, 1).setDepth(900).setVisible(false);
     this.syncGraves(true);
     this.syncQueue(true);
     const fit = (): void => {
@@ -76,8 +77,9 @@ export class HillScene extends Phaser.Scene {
     let delay = 500;
     for (const s of list) {
       if (this.graves.has(s.id)) continue;
-      const p = slots[s.death!.order % slots.length]!, g = this.add.image(Math.round(p.x), Math.round(p.y), 'atlas', `grave${(s.id * 7) % 4}`).setOrigin(0.5, 1).setDepth(p.y);
-      g.setInteractive({ useHandCursor: true }).on('pointerdown', () => { audio.play('click'); app.showGrave(s.id); }).on('pointerover', () => g.setTint(0xfff0a0)).on('pointerout', () => g.clearTint());
+      const p = slots[s.death!.order % slots.length]!, g = this.add.image(Math.round(p.x), Math.round(p.y), 'atlas', graveFrame(s)).setOrigin(0.5, 1).setDepth(p.y);
+      g.setInteractive({ useHandCursor: true }).on('pointerdown', () => { audio.play('click'); app.showGrave(s.id); }).on('pointerover', () => { g.setTint(0xfff0a0); this.label.setText(`${s.name}
+${rankName(s)}`).setPosition(g.x, g.y - g.height - 2).setVisible(true); }).on('pointerout', () => { g.clearTint(); this.label.setVisible(false); });
       this.graves.set(s.id, g);
       if (!first || app.freshGraves.has(s.id)) {
         g.setScale(1, 0);

@@ -6,7 +6,7 @@ Identity: fast, readable small-squad action. Emotional core: cheerful recruitmen
 Hill -> briefing -> mission -> debrief (promotions, casualties) -> hill (new graves, queue advances) -> replacements -> next mission.
 
 ## Memorial hill (main menu)
-Animated: clouds, wind in trees/grass/flowers, warm light. One grave per dead soldier, deterministic non-overlapping slots, 150+ supported. Queue = recruit pool (visible part + exact count), desk and bored officer, idle gags (yawn, scratch, look at graves, helmet, stumble, push, coffee, step out). Grave click: name, rank, missions survived, kills, mission of death, epitaph. Actions: New Campaign (confirm if one exists), Continue, Next Mission, Barracks, Memorial, Settings, Credits. Shows active, veterans, fallen, recruits, progress.
+Animated: clouds, wind in trees/grass/flowers, warm light. One grave per dead soldier, deterministic non-overlapping slots, 150+ supported. Queue = recruit pool (visible part + exact count), desk and bored officer, idle gags (yawn, scratch, look at graves, helmet, stumble, push, coffee, step out). Every grave is a cross on a slab: the slab ALWAYS shows the rank insignia, the cross gets finer with missions survived (0 plain wood, 1 carved wood, 3 stone, 6 ringed stone, 10 gilded marble, 14 golden with wreath). Hover shows name and rank. Grave click: name, rank, missions survived, kills, mission of death, epitaph. Actions: New Campaign (confirm if one exists), Continue, Next Mission, Barracks, Memorial, Settings, Credits. Shows active, veterans, fallen, recruits, progress.
 
 ## Campaign
 Recruits: Weekend Warrior 150, Standard Issue 100, Meat Grinder 60. Every soldier consumes one. Dead never return. Failure resurrects nobody. No living soldiers and no recruits = campaign over.
@@ -28,6 +28,8 @@ Vehicles: jeep, light armour, motorboat, tank; arcade handling.
 
 ## Objectives
 eliminate, destroy (structures), vehicles, rescue, capture, extract, survive, convoy.
+
+Capture missions are held for 20-40 s against a counterattack (`counter` groups).
 
 ## Missions (18)
 1 First Day at Work (eliminate); 2 Bad Neighbours (huts); 3 Bridge Problems (capture bridge); 4 Jungle Fever (patrols); 5 Special Delivery (ammo depot); 6 Get Him Out (rescue); 7 Sand in Your Boots (capture desert camp); 8 Boom Business (fuel depot); 9 Tank You Very Much (tank); 10 Cold Reception (eliminate); 11 Snow Business (radar); 12 Ice to Meet You (extraction); 13 Unhappy Farmers (capture farm); 14 Urban Renewal (destroy positions); 15 Wrong Turn (survive ambush); 16 Hold My Helmet (defend); 17 Big Trouble (heavy vehicles); 18 Going Home (capture HQ).

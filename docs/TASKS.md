@@ -1,12 +1,13 @@
 # Tasks
 Done: P0 full-loop and refresh browser tests; P1 simulation tests, known defects, biome and vehicle inspection, audio unlock test; README; frame rate.
 Done: standalone Windows version with Electron.
+Done: graves with rank insignia and six cross tiers; counterattacks; late arrivals in m4, m9, m10.
 ## [P2]
 - [ ] Run the installer by hand on a clean PC; consider code signing (Windows SmartScreen warns about unsigned programs)
 - [ ] npm audit reports development-only findings (vitest, electron-builder); update when compatible versions exist
-- [ ] Human playtest: the bot needs 21-180 s per mission, the target for people is 3-8 min. Lengthen missions that feel short (m3, m9 first)
+- [ ] Human playtest: the bot needs 37-180 s per mission, the target for people is 3-8 min. Lengthen missions that feel short (m5, m12, m1, m2, m11 are now the shortest)
 - [ ] Balance by feel: bot win rates are lowest in m15, m16, m17 (about 35-45%)
 - [ ] Listen to music and effects; adjust levels
-- [ ] Firefox and WebKit runs (only Chromium is tested)
+- [ ] Firefox and WebKit runs: needs `npx playwright install firefox webkit` (a download, ask first)
 ## [P3]
 - [ ] Daily challenges, cosmetics, more weather, accessibility options

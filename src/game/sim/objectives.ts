@@ -36,7 +36,8 @@ export function evalObjective(w: World, o: ObjectiveState): void {
       break;
     case 'capture': {
       const own = w.players().some((u) => inZone(w.body(u), d.zone!)), foe = enemies(w).some((u) => inZone(u, d.zone!));
-      o.progress = own && !foe ? Math.min(1, o.progress + STEP / CAPTURE_SECONDS) : foe ? o.progress : Math.max(0, o.progress - STEP / 12);
+      if (own && !foe && !w.counterAt) w.counterAt = w.time;
+      o.progress = own && !foe ? Math.min(1, o.progress + STEP / (d.seconds ?? CAPTURE_SECONDS)) : foe ? o.progress : Math.max(0, o.progress - STEP / 12);
       if (o.progress >= 1) { o.done = true; o.left = 0; }
       break;
     }

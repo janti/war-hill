@@ -1,6 +1,7 @@
 // Deterministic pixel-art generator: `npm run assets` writes public/assets/atlas.png and atlas.json.
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
+import { RANKS } from '../src/game/data/ranks.ts';
 import { PROPS } from '../src/game/data/props.ts';
 import { Rng } from '../src/game/sim/rng.ts';
 
@@ -242,11 +243,27 @@ box('mine', 0x585c44, (p) => p.ell(9, 11, 4, 2, 0x202420).set(9, 10, 0xff4030));
 box('weapon', 0x4c6c8c, (p) => p.rect(4, 10, 10, 2, 0xe0e4e8).rect(6, 12, 2, 2, 0xe0e4e8));
 
 // --- memorial hill ----------------------------------------------------------------------------------------------
-for (let i = 0; i < 4; i++) {
-  const p = new Px(13, 17), c = [0xd8d4c8, 0xc8c8c4, 0xe4dccc, 0xb8bcb8][i]!;
-  if (i === 3) p.rect(5, 1, 3, 14, c).rect(2, 4, 9, 3, c).rect(7, 1, 1, 14, dark(c)); else { p.rect(2, 4, 9, 11, c).ell(6, 4.5, 4.5, 3.6, c).rect(9, 4, 2, 11, dark(c)).rect(4, 6, 4, 1, dark(c, 0.4)).rect(4, 8, 5, 1, dark(c, 0.4)); if (i === 1) p.rect(5, 3, 1, 6, dark(c, 0.5)).rect(4, 4, 3, 1, dark(c, 0.5)); }
-  p.outline().rect(1, 15, 11, 2, 0x7c5a34).rect(2, 15, 3, 1, 0x986f42); add(`grave${i}`, p);
-}
+// A grave is a cross earned by missions survived (six tiers) on a slab carrying the rank insignia.
+const CROSS: ((p: Px) => void)[] = [
+  (p) => p.rect(9, 3, 2, 12, 0x9c7444).rect(6, 6, 8, 2, 0xb08450),
+  (p) => p.rect(8, 2, 4, 13, 0x8c5c34).rect(5, 5, 10, 3, 0xa87444).rect(8, 2, 1, 13, 0xc08c58).rect(5, 5, 10, 1, 0xc89460).set(9, 6, 0xf0d890).set(10, 6, 0xf0d890),
+  (p) => p.rect(8, 1, 4, 14, 0xc8c8c4).rect(4, 4, 12, 4, 0xc8c8c4).rect(11, 1, 1, 14, 0x908e94).rect(4, 7, 12, 1, 0x908e94).rect(8, 1, 3, 1, 0xf0f0ec),
+  (p) => { p.ell(9.5, 6, 5.6, 5.6, 0xa8a8a4); for (const [x, y] of [[7, 4], [12, 4], [7, 8], [12, 8]] as const) p.d[y * p.w + x] = -1; p.rect(8, 0, 4, 15, 0xdcdcd4).rect(3, 4, 14, 4, 0xdcdcd4).rect(11, 0, 1, 15, 0x9c9aa0).rect(3, 7, 14, 1, 0x9c9aa0).rect(9, 5, 2, 2, 0x7088a8); },
+  (p) => { p.rect(8, 1, 4, 14, 0xf6f4ec).rect(3, 4, 14, 4, 0xf6f4ec).rect(7, 0, 6, 2, 0xf0c848).rect(2, 3, 2, 6, 0xf0c848).rect(16, 3, 2, 6, 0xf0c848).rect(11, 2, 1, 13, 0xc4c0c0).rect(4, 7, 12, 1, 0xc4c0c0).ell(9.5, 5.5, 1.6, 1.6, 0xf0c848).rect(6, 12, 8, 3, 0xe4e0d8); },
+  (p) => { p.ell(9.5, 6, 7.4, 6.2, 0x3c8c3c).ell(9.5, 6, 5.4, 4.4, 0x2c6c34); for (const [x, y] of [[3, 3], [15, 3], [3, 9], [15, 9]] as const) p.rect(x, y, 2, 2, 0xe84848); p.rect(8, 0, 4, 15, 0xf8cc48).rect(2, 4, 16, 4, 0xf8cc48).rect(8, 0, 1, 15, 0xfff4b0).rect(2, 4, 16, 1, 0xfff4b0).rect(11, 1, 1, 14, 0xc08828).rect(2, 7, 16, 1, 0xc08828).rect(9, 5, 2, 2, 0xd83030).rect(6, 12, 8, 3, 0xf8f4ec); },
+];
+const SLAB = [0xa88458, 0xb08c60, 0xb4b4b0, 0xc8c8c0, 0xeceae2, 0xf8f6ee];
+CROSS.forEach((cross, t) => RANKS.forEach((r, n) => {
+  // Insignia as pixels: stacked chevrons, upright bars or stars.
+  const chev = r.glyph === '▲', bar = r.glyph === '▮', inner = chev ? r.pips * 2 + 1 : 5, h = Math.max(7, inner + 4), p = new Px(20, 16 + h), ink = t < 2 ? 0x3c2414 : 0x2c3450;
+  cross(p);
+  p.rect(4, 14, 12, h, SLAB[t]!).rect(4, 14, 12, 1, light(SLAB[t]!, 0.5)).rect(15, 14, 1, h, dark(SLAB[t]!, 0.2));
+  if (chev) for (let k = 0; k < r.pips; k++) { const y = 16 + k * 2; p.rect(9, y, 2, 1, ink).rect(7, y + 1, 2, 1, ink).rect(11, y + 1, 2, 1, ink); }
+  if (bar) for (let k = 0; k < r.pips; k++) p.rect(10 - Math.floor((r.pips * 3 - 1) / 2) + k * 3 - (r.pips === 3 ? 0 : r.pips === 1 ? 0 : 1) + (r.pips === 2 ? 1 : 0), 16, 2, 5, ink);
+  if (!chev && !bar) for (let k = 0; k < r.pips; k++) { const x = r.pips === 1 ? 10 : 7 + k * 5; p.rect(x, 16, 1, 5, ink).rect(x - 2, 17, 5, 1, ink).rect(x - 1, 18, 3, 1, ink).set(x - 1, 20, ink).set(x + 1, 20, ink); if (r.pips === 2) p.d[20 * p.w + x] = -1, p.set(x, 20, SLAB[t]!); }
+  p.outline().rect(3, 14 + h, 14, 2, 0x7c5a34).rect(4, 14 + h, 4, 1, 0x986f42);
+  add(`grave_${t}_${n}`, p);
+}));
 for (let i = 0; i < 4; i++) { const p = new Px(7, 8), c = [0xf05858, 0xf8d848, 0xf0f0f8, 0xc078e0][i]!; p.rect(3, 4, 1, 4, 0x3c7c34).rect(2, 1, 3, 3, c).set(3, 2, i === 1 ? 0xb06820 : 0xffe878).set(1, 2, c).set(5, 2, c); add(`flower${i}`, p); }
 for (let i = 0; i < 2; i++) add(`tuft${i}`, new Px(11, 8).line(2, 7, 1 + i, 2, 0x4c9038).line(5, 7, 5, 0 + i, 0x78b84c).line(8, 7, 9 - i, 2, 0x5ca440));
 for (let i = 0; i < 3; i++) { const p = new Px(96, 36), r = R(); const blobs = Array.from({ length: 9 }, () => [r.range(18, 78), r.range(16, 24), r.range(9, 17), r.range(7, 12)] as const); for (const [x, y, a, b] of blobs) p.ell(x, y + 2, a, b, 0xc8dcec); for (const [x, y, a, b] of blobs) p.ell(x, y, a, b * 0.85, 0xe8f2f8); for (const [x, y, a, b] of blobs) p.ell(x - 2, y - 2, a * 0.75, b * 0.6, 0xffffff); for (let y = 28; y < 36; y++) for (let x = 0; x < 96; x++) p.d[y * 96 + x] = -1; add(`cloud${i}`, p); }
@@ -280,8 +297,8 @@ return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHD
 };
 writeFileSync('public/assets/atlas.png', png(W, H, pos));
 {
-  const s = new Px(32, 32).rect(0, 0, 32, 32, 0x74c0ec).ell(16, 36, 24, 20, 0x80b84c).ell(16, 38, 24, 20, 0x6ca844), g = sprites.find(([n]) => n === 'grave0')![1], q = sprites.find(([n]) => n === 'player_1_0')![1], big = new Px(256, 256);
-  s.blit(g, 17, 11).blit(q, 1, 3);
+  const s = new Px(32, 32).rect(0, 0, 32, 32, 0x74c0ec).ell(16, 36, 24, 20, 0x80b84c).ell(16, 38, 24, 20, 0x6ca844), g = sprites.find(([n]) => n === 'grave_2_4')![1], q = sprites.find(([n]) => n === 'player_1_0')![1], big = new Px(256, 256);
+  s.blit(g, 13, 4).blit(q, 1, 3);
   for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) big.set(i, j, s.get(i >> 3, j >> 3));
   writeFileSync('electron/icon.png', png(256, 256, [[big, 0, 0]]));
 }

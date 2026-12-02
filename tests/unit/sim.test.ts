@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { MissionDef, ObjectiveDef } from '../../src/game/data/missionTypes.ts';
 import { MISSIONS, unlockedWeapons } from '../../src/game/data/missions.ts';
+import type { Soldier } from '../../src/game/campaign.ts';
+import { RANKS } from '../../src/game/data/ranks.ts';
 import { PRIMARIES, SPECIALS, WEAPONS } from '../../src/game/data/weapons.ts';
-import { graveSlots } from '../../src/game/graves.ts';
+import { readFileSync } from 'node:fs';
+import { CROSS_TIERS, crossTier, graveFrame, graveSlots } from '../../src/game/graves.ts';
 import { footPass } from '../../src/game/sim/map.ts';
 import { TILE } from '../../src/game/sim/nav.ts';
 import { validateAll, validateMission } from '../../src/game/sim/validate.ts';
@@ -42,6 +45,16 @@ describe('content', () => {
     const s = graveSlots().slice(0, 150);
     expect(s).toHaveLength(150);
     for (let i = 0; i < s.length; i++) for (let j = 0; j < i; j++) expect(Math.abs(s[i]!.x - s[j]!.x) > 5 || Math.abs(s[i]!.y - s[j]!.y) > 7).toBe(true);
+  });
+});
+
+describe('graves', () => {
+  it('earn finer crosses with missions and always show the rank', () => {
+    expect(CROSS_TIERS.map(crossTier)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect([2, 5, 9, 13, 18].map(crossTier)).toEqual([1, 2, 3, 4, 5]);
+    const atlas = JSON.parse(readFileSync('public/assets/atlas.json', 'utf8')) as { frames: Record<string, unknown> };
+    for (const survived of CROSS_TIERS) for (const r of RANKS) expect(atlas.frames[graveFrame({ survived, xp: r.xp } as Soldier)]).toBeTruthy();
+    expect(graveFrame({ survived: 3, xp: 280 } as Soldier)).toBe('grave_2_4');
   });
 });
 
@@ -188,6 +201,13 @@ describe('objectives', () => {
     expect(b.outcome).toBe('playing');
     b.players()[1]!.x = px(18); run(b, 0.1);
     expect(b.outcome).toBe('success');
+  });
+  it('holding a zone triggers the counterattack once', () => {
+    const w = world({ enemies: [{ type: 'infantry', x: 20, y: 8, n: 2, counter: 1 }] }, { type: 'capture', seconds: 20, zone: { x: 3, y: 8, r: 3 }, text: 't' });
+    run(w, 0.5);
+    expect(w.units.filter((u) => u.team === 1)).toHaveLength(0);
+    run(w, 2);
+    expect(w.units.filter((u) => u.team === 1)).toHaveLength(2);
   });
   it('survive and protect', () => {
     const o: ObjectiveDef = { type: 'survive', seconds: 2, protect: 'r', text: 't' }, props = [{ type: 'radio', x: 12, y: 8, tag: 'r' }], a = world({ props }, o), b = world({ props }, o);

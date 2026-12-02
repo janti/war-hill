@@ -42,6 +42,7 @@ export class World {
   objective: ObjectiveState; optional: ObjectiveState | null;
   outcome: 'playing' | 'success' | 'failed' = 'playing'; failReason = '';
   navVersion = 0; pendingBooms: { at: number; x: number; y: number; r: number; d: number; src: number }[] = [];
+  /** When the capture zone was first held; starts the counterattack clock. */ counterAt = 0; private counters: MissionDef['enemies'] = [];
   waves: MissionDef['enemies']; shotsFired = 0;
   private nextId = 1;
 
@@ -66,7 +67,8 @@ export class World {
       const pr = this.propAtTile(p.x + i * (p.dx ?? 1), p.y + i * (p.dy ?? 0))!, g = this.addUnit('guard', 1, pr.x, pr.y, p.tag);
       g.tower = pr.id; pr.guard = g.id;
     }
-    for (const g of def.enemies) if (!g.at) this.spawnGroup(g);
+    for (const g of def.enemies) if (!g.at && !g.counter) this.spawnGroup(g);
+    this.counters = def.enemies.filter((g) => g.counter).sort((a, b) => a.counter! - b.counter!);
     this.waves = def.enemies.filter((g) => g.at).sort((a, b) => a.at! - b.at!);
     for (const v of def.vehicles ?? []) { const u = this.addUnit(v.type, 2, (v.x + 0.5) * TILE, (v.y + 0.5) * TILE); u.ai = null; }
     for (const p of def.pickups) this.pickups.push({ type: p.type, x: (p.x + 0.5) * TILE, y: (p.y + 0.5) * TILE, alive: true });
@@ -502,6 +504,7 @@ export class World {
     this.time += STEP;
     this.specialCool = Math.max(0, this.specialCool - STEP);
     while (this.waves.length && this.waves[0]!.at! <= this.time) this.spawnGroup(this.waves.shift()!);
+    while (this.counterAt && this.counters.length && this.time >= this.counterAt + this.counters[0]!.counter!) { const g = this.counters.shift()!; this.spawnGroup({ ...g, at: g.counter! }); }
     for (const u of [...this.units]) {
       if (!u.alive || u.inside) continue;
       u.cool = Math.max(0, u.cool - STEP);

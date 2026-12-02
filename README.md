@@ -23,8 +23,8 @@ Recruit soldiers from the queue, keep them alive through 18 missions, bury the o
 
 ## Windows version
 `npm run desktop:build` creates two files in `release/`:
-- `War-Hill-Setup-1.0.0.exe`: installer with shortcuts and uninstaller.
-- `War-Hill-Portable-1.0.0.exe`: one file, no installation. It unpacks itself first, so it starts more slowly.
+- `War-Hill-Setup-1.1.0.exe`: installer with shortcuts and uninstaller.
+- `War-Hill-Portable-1.1.0.exe`: one file, no installation. It unpacks itself first, so it starts more slowly.
 
 Neither needs a browser, Node or a network connection. Saves are in `%APPDATA%\War Hill`. F11 or Alt+Enter toggles full screen. The files are unsigned, so Windows SmartScreen may ask for confirmation on other computers. `npm run desktop` starts it without packaging.
 

@@ -8,7 +8,7 @@ export interface ObjectiveDef {
   zone?: Zone; seconds?: number;
   /** Props with this tag must survive. */ protect?: string;
 }
-export interface EnemyGroup { type: string; x: number; y: number; n?: number; tag?: string; patrol?: [number, number][]; /** Seconds into the mission; later groups arrive already hunting. */ at?: number }
+export interface EnemyGroup { type: string; x: number; y: number; n?: number; tag?: string; patrol?: [number, number][]; /** Seconds into the mission; later groups arrive already hunting. */ at?: number; /** Seconds after the squad first holds the capture zone: the counterattack. */ counter?: number }
 export interface PropPlace { type: string; x: number; y: number; tag?: string; /** Repeat: count and step. */ n?: number; dx?: number; dy?: number; /** Parallel rows. */ wide?: number; guard?: boolean }
 export interface PickupPlace { type: PickupType; x: number; y: number }
 export type PickupType = 'ammo' | 'medkit' | 'rocket' | 'grenade' | 'gl' | 'smoke' | 'mine' | `weapon:${string}`;

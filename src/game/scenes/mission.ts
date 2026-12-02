@@ -146,6 +146,7 @@ export class MissionScene extends Phaser.Scene {
       this.drawUnits(dt); this.drawShots(); this.drawBits(dt); this.drawMarks(time); this.drawProps();
       if (this.endT && time > this.endT) { this.endT = Infinity; app.missionEnded(w); return; }
     }
+    if (!this.paused && w.time > this.bubbleAt + 14 && !w.shots.length) { const p = w.players(); this.remark('idle', p[Math.floor(Math.random() * p.length)]); }
     this.camera(dt);
     this.hud.update(time);
     this.frameMs = this.frameMs * 0.95 + (performance.now() - t0) * 0.05;

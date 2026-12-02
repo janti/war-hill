@@ -39,8 +39,10 @@ export class Hud {
     if (o.done) return `✓ ${t}`;
     if (o.failed) return `✗ ${t}`;
     if (d.type === 'survive') return `${t} · ${Math.floor(o.progress / 60)}:${String(Math.floor(o.progress % 60)).padStart(2, '0')}`;
-    if (d.type === 'capture') return `${t}${o.progress > 0 ? ` · ${Math.round(o.progress * 100)}%` : ''}`;
+    if (d.type === 'capture') return `${o.progress > 0 ? 'Hold it' : t}${o.progress > 0 ? ` · ${Math.round(o.progress * 100)}%` : ''}`;
     if (d.type === 'rescue') return o.progress ? 'Bring the prisoner to the marked zone' : t;
+    const late = this.s.world.waves.find((g) => g.tag && g.tag === d.tag);
+    if (late && d.type === 'vehicles') return `${t} · arrives in ${Math.ceil(late.at! - this.s.world.time)} s`;
     return `${t} · ${o.left} left`;
   }
   update(now: number): void {

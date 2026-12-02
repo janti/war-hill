@@ -6,6 +6,7 @@ import { MISSIONS, unlockedWeapons } from '../data/missions.ts';
 import { insignia, RANKS } from '../data/ranks.ts';
 import { rating, REMARKS } from '../data/text.ts';
 import { PRIMARIES, SPECIALS, WEAPONS } from '../data/weapons.ts';
+import { CROSS_NAMES, crossTier, graveFrame } from '../graves.ts';
 import { loadCampaign, loadSettings, saveCampaign, saveSettings, type Settings } from '../save.ts';
 import type { HillScene } from '../scenes/hill.ts';
 import type { MissionData, MissionScene } from '../scenes/mission.ts';
@@ -68,7 +69,7 @@ export class App {
   showGrave(id: number): void {
     const s = soldier(this.campaign!, id);
     if (!s?.death) return;
-    this.layer('grave').innerHTML = `<article>${sprite(`grave${(s.id * 7) % 4}`, 4)}<div><h3>${esc(s.name)}</h3>${this.badge(s)}<p>Missions survived ${s.survived}. Eliminations ${s.kills}.<br>Fell in ${esc(s.death.missionName)}.</p><q>${esc(s.death.epitaph)}</q></div><button data-a="closeGrave" aria-label="Close">✕</button></article>`;
+    this.layer('grave').innerHTML = `<article>${sprite(graveFrame(s), 4)}<div><h3>${esc(s.name)}</h3>${this.badge(s)}<p>Missions survived ${s.survived}. Eliminations ${s.kills}.<br>Fell in ${esc(s.death.missionName)}.<br>${CROSS_NAMES[crossTier(s.survived)]}.</p><q>${esc(s.death.epitaph)}</q></div><button data-a="closeGrave" aria-label="Close">✕</button></article>`;
   }
   closeGrave(): void { this.drop('grave'); }
 
@@ -102,7 +103,7 @@ export class App {
   }
   private memorial(): void {
     const c = this.campaign!, list = fallen(c).reverse();
-    this.panel('memorial', `<h2>Memorial</h2>${list.length ? `<ul class="roster">${list.map((s) => `<li>${sprite(`grave${(s.id * 7) % 4}`, 2)}<div><b>${esc(s.name)}</b>${this.badge(s)}<small>${s.survived} survived, ${s.kills} eliminations. Fell in ${esc(s.death!.missionName)}.</small><q>${esc(s.death!.epitaph)}</q></div></li>`).join('')}</ul>` : '<p>Nobody yet. Enjoy the grass.</p>'}${this.close()}`, true);
+    this.panel('memorial', `<h2>Memorial</h2>${list.length ? `<ul class="roster">${list.map((s) => `<li>${sprite(graveFrame(s), 2)}<div><b>${esc(s.name)}</b>${this.badge(s)}<small>${s.survived} survived, ${s.kills} eliminations. Fell in ${esc(s.death!.missionName)}.</small><q>${esc(s.death!.epitaph)}</q></div></li>`).join('')}</ul>` : '<p>Nobody yet. Enjoy the grass.</p>'}${this.close()}`, true);
   }
   private setting(k: keyof Settings, v: number | boolean): void { (this.settings as unknown as Record<string, number | boolean>)[k] = v; saveSettings(localStorage, this.settings); audio.apply(this.settings); }
   private settingsPanel(): void {
@@ -141,7 +142,7 @@ export class App {
     if (d) this.debrief(d, w); else this.act('tohill', '');
   }
   private debrief(d: Debrief, w: World): void {
-    const c = this.campaign!, row = (id: number, extra: string): string => { const s = soldier(c, id)!; return `<li>${sprite(s.status === 'dead' ? `grave${(s.id * 7) % 4}` : 'player_0_0', 1.6)}<div><b>${esc(s.name)}</b>${this.badge(s)}${extra}</div></li>`; };
+    const c = this.campaign!, row = (id: number, extra: string): string => { const s = soldier(c, id)!; return `<li>${sprite(s.status === 'dead' ? graveFrame(s) : 'player_0_0', 1.6)}<div><b>${esc(s.name)}</b>${this.badge(s)}${extra}</div></li>`; };
     if (d.promotions.length) window.setTimeout(() => audio.jingle('promotion'), 700);
     this.panel('debrief', `<p class="over">${esc(w.def.name)}</p><h2 class="${d.success ? 'good' : 'bad'}">${d.success ? 'Mission Complete' : 'Mission Failed'}</h2><p class="intel">${rating(d.success, d.casualties.length, this.runSquad, d.seconds)}${w.failReason ? `. ${esc(w.failReason)}` : ''}</p><ul class="roster">${d.survivors.map((id) => { const p = d.promotions.find((x) => x.id === id); return row(id, p ? `<small class="promo">Promoted to ${RANKS[p.to]!.name}! "${REMARKS.promoted[id % 3]}"</small>` : ''); }).join('')}${d.casualties.map((id) => row(id, `<q>${esc(soldier(c, id)!.death!.epitaph)}</q>`)).join('')}</ul><dl><dt>Eliminations</dt><dd>${d.kills}</dd><dt>Duration</dt><dd>${time(d.seconds)}</dd>${w.optional ? `<dt>Bonus</dt><dd>${d.optional ? 'Done' : 'Missed'}</dd>` : ''}<dt>Recruits left</dt><dd>${d.recruits}</dd></dl><footer><button data-a="tohill" class="hot">Back to the hill</button></footer>`, true);
   }

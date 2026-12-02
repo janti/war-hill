@@ -14,7 +14,9 @@ Levels: Not started, Implemented, Tested (automated), Verified (seen in the brow
 | 18 missions | Validated, bot-completable; m3 m6 m7 m11 m13 m14 m17 m18 looked at |
 | Vehicles | Jeep and boat Tested; tank and boat Verified; light armour Implemented |
 | Debrief, promotion, briefing, pause | Verified or Tested in the browser |
-| Barracks, memorial list, credits | Implemented, not looked at |
+| Grave tiers and rank insignia | Tested and Verified (10 and 70 graves) |
+| Barracks, memorial list | Verified |
+| Credits | Implemented |
 | Audio | Starts after input (Tested); not judged by ear |
 | Packaged Windows game: start, play, save, quit | Tested; installer built but not run |
 | Performance | Measured, see STATE.md |
