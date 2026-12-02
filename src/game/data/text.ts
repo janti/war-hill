@@ -1,0 +1,29 @@
+export const FIRST = ['Wobble', 'Beans', 'Biscuit', 'Spud', 'Lucky', 'Noodle', 'Brick', 'Pickles', 'Tiny', 'Gravy', 'Boots', 'Pancake', 'Trouble', 'Crumpet', 'Bungle', 'Muffin', 'Socks', 'Turnip', 'Custard', 'Dodge', 'Waffles', 'Puddle', 'Sprout', 'Nugget', 'Kettle', 'Marmalade', 'Bucket', 'Doodle', 'Fudge', 'Toast'] as const;
+export const LAST = ['Higgins', 'Plum', 'Barnaby', 'Fusspot', 'Gribble', 'McLow', 'Thistle', 'Ramsbottom', 'Pott', 'Snodgrass', 'Wiggles', 'Dunk', 'Crump', 'Bottomley', 'Fizzle', 'Ploughman', 'Tweed', 'Mudd', 'Oddly', 'Bramble', 'Sneed', 'Kipper', 'Lumley', 'Quibble', 'Stubbs', 'Trotter', 'Winkle', 'Yonder', 'Gumm', 'Hobbs'] as const;
+
+export const EPITAPHS = [
+  'Almost made it.', 'Should have stayed in the queue.', 'Excellent at paperwork.', 'Brave, loyal, terrible at dodging.',
+  'Gone, but still on the payroll.', 'Promoted on Monday. Buried on Tuesday.', 'Asked for a transfer. Got one.',
+  'Said it was only a small explosion.', 'Finally excused from morning drill.', 'Found the enemy. Eventually.',
+  'Borrowed a spoon. Never returned it.', 'Thought cover was optional.', 'Technically followed orders.',
+  'Left the kettle on.', 'Was told it would be character building.', 'Never late. Until now.',
+  'Last words: "What does this do?"', 'Won the raffle. Wrong raffle.', 'Outstanding in this field.', 'Survived the canteen. Not the mission.',
+] as const;
+
+export const REMARKS = {
+  promoted: ['I just got promoted!', "That's probably bad.", 'Does it come with a chair?'],
+  move: ['Wrong way, boss!', 'On my way. Reluctantly.', 'Is it lunchtime yet?', 'Walking. My favourite.', 'After you. No, really.'],
+  kill: ['Sorry!', 'That felt rude.', 'Put that in the report!', 'I meant to do that.'],
+  hurt: ['I liked that helmet!', 'Ow! My good side!', "This wasn't in the brochure!"],
+  death: ['Not the paperwork!', 'Tell them I was taller!', 'Well, that is annoying.', 'I had leave on Friday!'],
+  boom: ['Was that us?', 'Bit loud.', 'Lovely. Do another.'],
+  ammo: ['Out of bangs!', 'Click. Click. Oh.'],
+  idle: ['So. Nice weather.', 'Did anyone bring snacks?', 'I can see my house. No I cannot.'],
+} as const;
+export type RemarkKind = keyof typeof REMARKS;
+
+export function rating(success: boolean, lost: number, squad: number, seconds: number): string {
+  if (!success) return lost >= squad ? 'Nobody Saw That Coming' : 'Questionable Leadership';
+  if (lost === 0) return seconds < 90 ? 'Accidental Heroism' : 'Surprisingly Competent';
+  return lost * 2 <= squad ? 'Mostly Alive' : 'Expensive Victory';
+}
