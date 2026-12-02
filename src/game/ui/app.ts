@@ -29,6 +29,7 @@ export class App {
     this.game = game;
     atlas = (game.cache.json.get('atlasData') as { frames: typeof atlas }).frames;
     this.root = document.getElementById('ui')!;
+    document.documentElement.style.setProperty('--atlas', `url("${new URL('assets/atlas.png', document.baseURI).href}")`);
     const r = loadCampaign(localStorage);
     this.campaign = r.campaign;
     audio.apply(this.settings);

@@ -94,7 +94,7 @@ export class HillScene extends Phaser.Scene {
       const q = this.queue.shift();
       if (q) this.leavers.push({ s: q.s, sh: q.sh, civ: q.civ, x: q.x, wait: i * 0.5 });
     }
-    if (n > this.shown && this.shown >= 0) { for (const q of this.queue) { q.s.destroy(); q.sh.destroy(); } this.queue = []; }
+    if (n > this.shown && this.shown >= 0) { for (const q of this.queue) { q.s.destroy(); q.sh.destroy(); } this.queue = []; first = true; }
     this.shown = n;
     while (this.queue.length > visible) { const q = this.queue.pop()!; q.s.destroy(); q.sh.destroy(); }
     this.queue.forEach((q, i) => { q.slot = i; });

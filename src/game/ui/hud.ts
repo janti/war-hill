@@ -14,7 +14,7 @@ export class Hud {
     const w = s.world;
     this.el.id = 'hud';
     this.el.innerHTML = `<div class="top"><b>${esc(w.def.name)}</b><span data-k="obj"></span><span data-k="opt" class="opt"></span></div><div class="bar"><i data-w="prog"></i></div><div data-k="toast" class="toast"></div><div data-k="banner" class="banner"></div><canvas class="mini"></canvas>
-      <div class="cards">${w.units.filter((u) => u.soldierId).map((u, i) => `<button class="card" data-c="card${i}" data-i="${i}" aria-label="Select soldier ${i + 1}"><em>${i + 1}</em><span class="face">${sprite('player_0_0', 1.4)}</span><span class="info"><b>${esc(app.nameOf(u.soldierId))}</b><small>${RANKS[u.rank]!.short} <u>${insignia(u.rank)}</u></small><span class="hp"><i data-w="hp${i}"></i></span><small data-k="gun${i}"></small></span></button>`).join('')}
+      <div class="cards">${w.units.filter((u) => u.soldierId).map((u, i) => `<button class="card" data-c="card${i}" data-i="${i}" aria-label="Select soldier ${i + 1}"><em>${i + 1}</em><span class="face">${sprite('player_0_0', 1.4)}</span><span class="info"><b>${esc(app.nameOf(u.soldierId))}</b><small>${RANKS[u.rank]!.short} <u>${insignia(u.rank)}</u></small><span class="hp"><i data-w="hp${i}"></i></span><small class="gun"><span data-k="gun${i}"></span><span data-k="ammo${i}"></span></small></span></button>`).join('')}
       <div class="specials">${SPECIALS.map((k) => `<button data-c="sp_${k}" data-sp="${k}" title="${WEAPONS[k]!.displayName}">${sprite({ rocket: 'k_rocket', gl: 'k_gl', grenade: 'k_grenade', smoke: 'k_smoke', mine: 'k_mine' }[k]!, 1.3)}<b data-k="n_${k}"></b></button>`).join('')}<small data-k="hint"></small></div></div>`;
     document.getElementById('ui')!.append(this.el);
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -51,7 +51,8 @@ export class Hud {
       this.cls(`card${i}`, `card${sel.has(u.id) && u.alive ? ' on' : ''}${u.alive ? '' : ' dead'}${u.alive && u.hp < 35 ? ' low' : ''}`);
       this.width(`hp${i}`, u.hp / u.maxHp);
       const d = WEAPONS[u.weapon]!, v = u.inside ? w.unit(u.inside) : null;
-      this.set(`gun${i}`, !u.alive ? 'Killed in action' : v ? `${v.def.name} ${Math.ceil((v.hp / v.maxHp) * 100)}%` : u.reloadT > 0 ? `Reloading ${Math.round((1 - u.reloadT / (d.reloadTime * rankBonus(u.rank).reload)) * 100)}%` : `${d.displayName} ${u.mag}/${d.reserve < 0 ? '∞' : u.reserve}`);
+      this.set(`gun${i}`, !u.alive ? 'Killed in action' : v ? `${v.def.name} ${Math.ceil((v.hp / v.maxHp) * 100)}%` : u.reloadT > 0 ? `Reloading ${Math.round((1 - u.reloadT / (d.reloadTime * rankBonus(u.rank).reload)) * 100)}%` : d.displayName);
+      this.set(`ammo${i}`, !u.alive || v || u.reloadT > 0 ? '' : `${u.mag}/${d.reserve < 0 ? '∞' : u.reserve}`);
     });
     for (const k of SPECIALS) { this.set(`n_${k}`, String(w.specials[k])); this.cls(`sp_${k}`, `${w.special === k ? 'on' : ''}${w.specials[k] ? '' : ' none'}`); }
     const me = this.s.sel().map((id) => w.unit(id)!);

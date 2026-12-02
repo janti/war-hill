@@ -1,0 +1,94 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/* Deterministic fixtures go through the dev-only __wh handle; the assertions read real game state and DOM. */
+const wh = <T>(page: Page, f: string): Promise<T> => page.evaluate((s) => new Function('wh', 'w', `return (${s})`)((window as any).__wh, (window as any).__wh.mission?.world), f) as Promise<T>;
+const saved = (page: Page): Promise<any> => page.evaluate(() => JSON.parse(localStorage.getItem('warhill.save')!).campaign);
+const killFoes = 'w.units.filter(u => u.team === 1).forEach(u => w.kill(u, w.players()[0].id, 0))';
+
+async function begin(page: Page): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.click('[data-a=new]');
+  await page.click('[data-v=standard]');
+  await page.click('[data-a=recruit]');
+  await page.click('[data-a=brief]');
+  await page.click('[data-a=launch]');
+  await expect(page.locator('#hud .card')).toHaveCount(2);
+  return errors;
+}
+
+test('casualty, promotion, grave, replacement, refresh, next mission', async ({ page }) => {
+  const errors = await begin(page);
+  await wh(page, 'w.kill(w.players()[1], 0, 0)');
+  await expect(page.locator('#hud .card.dead')).toHaveCount(1);
+  await wh(page, killFoes);
+  await expect(page.locator('[data-panel=debrief] h2')).toHaveText('Mission Complete', { timeout: 10000 });
+  await expect(page.locator('.promo')).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/debrief.png' });
+  await page.click('[data-a=tohill]');
+  await page.waitForTimeout(1600);
+  expect(await wh(page, 'wh.hill.queueInfo')).toEqual({ visible: 19, graves: 1, total: 98 });
+  const dead = (await saved(page)).soldiers.find((s: any) => s.status === 'dead');
+  const at = await page.evaluate(() => { const s = (window as any).__wh.hill, g = [...s.graves.values()][0], c = s.cameras.main; return { x: (g.x - c.worldView.x) * c.zoom, y: (g.y - 6 - c.worldView.y) * c.zoom }; });
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('#grave h3')).toHaveText(dead.name);
+  await expect(page.locator('#grave q')).toHaveText(dead.death.epitaph);
+  await page.screenshot({ path: 'test-results/grave.png' });
+  await page.click('[data-a=recruit]'); // mission 2 needs three: one casualty plus one extra
+  await expect(page.locator('[data-recruits]')).toHaveText('96');
+  const before = await saved(page);
+  await page.reload();
+  await expect(page.locator('[data-recruits]')).toHaveText('96');
+  expect(await saved(page)).toEqual(before);
+  await page.waitForFunction(() => (window as any).__wh.hill.queueInfo?.graves === 1);
+  await page.click('[data-a=brief]');
+  await expect(page.locator('[data-panel=briefing] h2')).toHaveText('Bad Neighbours');
+  await page.click('[data-a=launch]');
+  await expect(page.locator('#hud .card')).toHaveCount(3);
+  // Destroy a hut with the mouse: both buttons fire the rocket launcher.
+  await wh(page, '(() => { const h = w.map.props.find(p => p.tag === "hut"); w.units.filter(u => u.team === 1).forEach(u => { u.alive = false; }); w.players().forEach((u, i) => { u.x = h.x - 130; u.y = h.y + i * 14; }); h.hp = 20; h.spawns = 0; })()');
+  await page.mouse.move(640, 360);
+  await page.waitForTimeout(1500);
+  const aim = await page.evaluate(() => { const s = (window as any).__wh.mission, h = s.world.map.props.find((p: any) => p.tag === 'hut'), c = s.cameras.main; return { x: (h.x - c.worldView.x) * c.zoom, y: (h.y - c.worldView.y) * c.zoom }; });
+  await page.mouse.move(aim.x, aim.y);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.down({ button: 'left' });
+  await page.waitForTimeout(150);
+  await page.mouse.up({ button: 'left' });
+  await page.mouse.up({ button: 'right' });
+  expect(await wh(page, 'w.players().filter(u => u.goal).length')).toBe(0); // no accidental move order
+  await expect.poll(() => wh(page, 'w.objective.left')).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test('refresh during a mission keeps the dead dead and restarts with survivors', async ({ page }) => {
+  await begin(page);
+  await wh(page, 'w.kill(w.players()[0], 0, 0)');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('warhill.save')!).campaign.soldiers.some((s: any) => s.status === 'dead'));
+  const a = await saved(page);
+  await page.reload();
+  await page.click('[data-a=continue]');
+  await expect(page.locator('[data-panel=briefing] .warn')).toBeVisible();
+  await page.click('[data-a=launch]');
+  await expect(page.locator('#hud .card')).toHaveCount(1);
+  expect(await saved(page)).toEqual({ ...a, active: { ...a.active, participants: [a.active.participants[1]] } });
+  await wh(page, 'w.kill(w.players()[0], 0, 0)');
+  await expect(page.locator('[data-panel=debrief] h2')).toHaveText('Mission Failed', { timeout: 10000 });
+  const c = await saved(page);
+  expect([c.mission, c.recruits, c.soldiers.filter((s: any) => s.status === 'dead').length]).toEqual([0, 98, 2]);
+});
+
+test('pause, audio unlock and music', async ({ page }) => {
+  await begin(page);
+  await expect.poll(() => page.evaluate(() => [(window as any).__wh.audio.state, (window as any).__wh.audio.song])).toEqual(['running', 'battle']);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-panel=pause]')).toBeVisible();
+  const t = await wh<number>(page, 'w.time');
+  await page.waitForTimeout(400);
+  expect(await wh<number>(page, 'w.time')).toBe(t);
+  await page.click('[data-a=settings]');
+  await page.click('[data-a=close]');
+  await page.click('[data-a=resume]');
+  await expect.poll(() => wh<number>(page, 'w.time')).toBeGreaterThan(t);
+});

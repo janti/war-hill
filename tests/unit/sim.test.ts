@@ -1,0 +1,231 @@
+import { describe, expect, it } from 'vitest';
+import type { MissionDef, ObjectiveDef } from '../../src/game/data/missionTypes.ts';
+import { MISSIONS, unlockedWeapons } from '../../src/game/data/missions.ts';
+import { PRIMARIES, SPECIALS, WEAPONS } from '../../src/game/data/weapons.ts';
+import { graveSlots } from '../../src/game/graves.ts';
+import { footPass } from '../../src/game/sim/map.ts';
+import { TILE } from '../../src/game/sim/nav.ts';
+import { validateAll, validateMission } from '../../src/game/sim/validate.ts';
+import { World, type Unit } from '../../src/game/sim/world.ts';
+import { playBot, squadOf } from '../bot.ts';
+
+const lab = (o: Partial<MissionDef> = {}, objective: ObjectiveDef = { type: 'survive', seconds: 999, text: 't' }): MissionDef => ({
+  id: 'lab', name: 'Lab', biome: 'base', seed: 5, w: 24, h: 16, squad: 2, start: [3, 8], scatter: 0, areas: [], props: [], enemies: [], pickups: [], specials: { rocket: 9, grenade: 9, gl: 9, smoke: 9, mine: 9 }, objective, briefing: 'b', ...o,
+});
+const world = (o: Partial<MissionDef> = {}, objective?: ObjectiveDef, weapon = 'smg', n = 2): World => new World(lab(o, objective), squadOf(n, weapon, 0));
+const run = (w: World, s: number): void => { for (let i = 0; i < s * 60; i++) w.step(); };
+const px = (t: number): number => (t + 0.5) * TILE;
+const dummy = (w: World, type: string, tx: number, ty: number, team: 0 | 1 | 2 = 1): Unit => { const u = w.addUnit(type, team, px(tx), px(ty)); u.ai = null; return u; };
+
+describe('content', () => {
+  it('has 18 valid missions, ids in order, never more than five soldiers', () => {
+    expect(MISSIONS).toHaveLength(18);
+    expect(validateAll(MISSIONS)).toEqual({});
+    expect(Math.max(...MISSIONS.map((m) => m.squad))).toBe(5);
+    expect(MISSIONS[0]!.squad).toBe(2);
+    expect(new Set(MISSIONS.map((m) => m.biome)).size).toBe(6);
+  });
+  it('detects broken definitions', () => {
+    expect(validateMission(lab({ enemies: [{ type: 'wizard', x: 5, y: 5 }] }))).not.toEqual([]);
+    expect(validateMission(lab({}, { type: 'destroy', tag: 'nothing', text: 't' }))).not.toEqual([]);
+    expect(validateMission(lab({ squad: 6 }))).not.toEqual([]);
+  });
+  it('has sane weapons, all of them obtainable', () => {
+    for (const w of Object.values(WEAPONS)) {
+      expect(w.range * w.fireRate * w.magazineSize * w.reloadTime, w.id).toBeGreaterThan(0);
+      if (w.projectileType === 'rocket' || w.projectileType === 'lob' || w.projectileType === 'mine') expect(w.blastRadius, w.id).toBeGreaterThan(0);
+    }
+    expect([...unlockedWeapons(17)].sort()).toEqual([...PRIMARIES].sort());
+    for (const k of SPECIALS) expect(MISSIONS.some((m) => m.specials[k as 'rocket']), k).toBe(true);
+  });
+  it('has room for every possible grave without stacking', () => {
+    const s = graveSlots().slice(0, 150);
+    expect(s).toHaveLength(150);
+    for (let i = 0; i < s.length; i++) for (let j = 0; j < i; j++) expect(Math.abs(s[i]!.x - s[j]!.x) > 5 || Math.abs(s[i]!.y - s[j]!.y) > 7).toBe(true);
+  });
+});
+
+describe('movement', () => {
+  it('walks around a wall and the whole squad arrives', () => {
+    const w = world({ props: [{ type: 'bunker', x: 10, y: 2, n: 5, dx: 0, dy: 2 }] }, undefined, 'smg', 5);
+    w.orderMove(w.players().map((u) => u.id), px(18), px(8));
+    run(w, 14);
+    for (const u of w.players()) expect(Math.hypot(u.x - px(18), u.y - px(8))).toBeLessThan(60);
+  });
+  it('opens a path when a wall is destroyed', () => {
+    const w = world({ props: [{ type: 'wall', x: 10, y: 0, n: 16, dx: 0, dy: 1 }] }), v = w.navVersion;
+    expect(w.reachable(18, 8)).toBe(false);
+    w.damageProp(w.propAtTile(10, 8)!, 999, 0);
+    expect([footPass(w.map, 10, 8), w.reachable(18, 8), w.navVersion]).toEqual([true, true, v + 1]);
+  });
+  it('turns a destroyed bridge into water and drowns who stood on it', () => {
+    const w = world({ areas: [{ kind: 'river', pts: [[12, 0], [12, 16]], width: 2 }], props: [{ type: 'bridge', x: 9, y: 8, n: 6 }] });
+    const u = dummy(w, 'infantry', 11, 8);
+    expect(footPass(w.map, 11, 8)).toBe(true);
+    w.damageProp(w.propAtTile(11, 8)!, 999, 0);
+    expect([footPass(w.map, 11, 8), u.alive]).toEqual([false, false]);
+  });
+});
+
+describe('damage', () => {
+  it('armour stops bullets but not rockets', () => {
+    const w = world(), t = dummy(w, 'tank', 12, 8);
+    w.damage(t, 100, 0, 0, 0);
+    expect(t.hp).toBeCloseTo(415);
+    w.damage(t, 100, 1, 0, 0);
+    expect(t.hp).toBeCloseTo(315);
+  });
+  it('explosions hurt friends, less than enemies', () => {
+    const w = world(), a = w.players()[0]!, e = dummy(w, 'gunner', 3, 8);
+    e.x = a.x; e.y = a.y; e.hp = 500;
+    w.explode(a.x, a.y, 50, 100, 0);
+    expect(a.hp).toBeLessThan(60);
+    expect(500 - e.hp).toBeGreaterThan(100 - a.hp);
+  });
+  it('barrels chain', () => {
+    const w = world({ props: [{ type: 'barrel', x: 14, y: 8, n: 4 }] });
+    w.damageProp(w.map.props[0]!, 99, 0);
+    run(w, 2);
+    expect(w.map.props.filter((p) => p.alive)).toHaveLength(0);
+  });
+  it.each(PRIMARIES)('%s kills an infantryman and credits the shooter', (id) => {
+    const w = world({}, undefined, id, 1), u = w.players()[0]!, e = dummy(w, 'infantry', 5, 8);
+    for (let i = 0; i < 900 && e.alive; i++) { w.setFire([u.id], e.x, e.y, true); w.step(); }
+    expect([e.alive, u.kills]).toEqual([false, 1]);
+  });
+  it.each(['rocket', 'gl', 'grenade', 'mine'])('%s kills', (id) => {
+    const w = world({}, undefined, 'smg', 1), u = w.players()[0]!, e = dummy(w, 'infantry', 7, 8);
+    u.ai = null; u.mag = 0; u.reserve = 0; u.spareMag = 0; u.spare = '';
+    if (id === 'mine') { e.x = u.x + 60; w.useSpecial([u.id], u.x, u.y, id); u.x -= 80; run(w, 2); e.x = u.x + 80; } else expect(w.useSpecial([u.id], e.x, e.y, id)).toBe(true);
+    run(w, 3);
+    expect([e.alive, w.specials[id]]).toEqual([false, 8]);
+  });
+  it('smoke blocks sight, then clears', () => {
+    const w = world();
+    w.useSpecial([w.players()[0]!.id], px(8), px(8), 'smoke');
+    run(w, 3);
+    expect(w.los(px(3), px(8), px(13), px(8))).toBe(false);
+    run(w, 14);
+    expect(w.los(px(3), px(8), px(13), px(8))).toBe(true);
+  });
+  it('falls back to the pistol when the main weapon is dry', () => {
+    const w = world(), u = w.players()[0]!;
+    u.mag = 0; u.reserve = 0;
+    for (let i = 0; i < 60; i++) { w.setFire([u.id], px(12), px(8), true); w.step(); }
+    expect(u.weapon).toBe('pistol');
+  });
+});
+
+describe('enemies', () => {
+  it('do not know where you are behind a wall, but hear loud guns', () => {
+    const mk = (weapon: string): string => {
+      const w = world({ props: [{ type: 'wall', x: 6, y: 0, n: 16, dx: 0, dy: 1 }], enemies: [{ type: 'guard', x: 9, y: 8 }] }, undefined, weapon, 1), u = w.players()[0]!;
+      run(w, 2);
+      for (let i = 0; i < 40; i++) { w.setFire([u.id], u.x - 50, u.y, true); w.step(); }
+      return w.units.find((e) => e.team === 1)!.ai!.state;
+    };
+    expect(mk('smg')).toBe('ALERT');
+    expect(mk('ssmg')).toBe('IDLE');
+  });
+  it('attack what they see', () => {
+    const w = world({ enemies: [{ type: 'infantry', x: 8, y: 8, n: 3 }] }, undefined, 'smg', 1);
+    w.players()[0]!.hp = 9999;
+    run(w, 5);
+    expect(w.players()[0]!.hp).toBeLessThan(9999);
+  });
+});
+
+describe('vehicles', () => {
+  it('can be boarded, driven and left', () => {
+    const w = world({ vehicles: [{ type: 'jeep', x: 4, y: 9 }] }), ids = w.players().map((u) => u.id), v = w.units.find((u) => u.def.veh)!;
+    w.interact(ids);
+    expect([v.crew.length, v.team]).toEqual([2, 0]);
+    w.orderMove(ids, px(19), px(9));
+    run(w, 7);
+    expect(v.x).toBeGreaterThan(px(16));
+    w.interact(ids);
+    expect([v.crew.length, v.team, w.players()[0]!.inside]).toEqual([0, 2, 0]);
+    expect(Math.hypot(w.players()[0]!.x - v.x, w.players()[0]!.y - v.y)).toBeLessThan(70);
+  });
+  it('boats need water, crews survive or die once', () => {
+    const w = world({ areas: [{ kind: 'lake', x: 6, y: 2, w: 16, h: 12 }], vehicles: [{ type: 'boat', x: 9, y: 8 }] }), v = w.units.find((u) => u.def.veh)!, p = w.players();
+    p.forEach((u) => { u.x = v.x - 50; u.y = v.y; });
+    w.interact(p.map((u) => u.id));
+    expect(v.crew).toHaveLength(2);
+    w.orderMove([p[0]!.id], px(17), px(8));
+    run(w, 5);
+    expect(v.x).toBeGreaterThan(px(14));
+    w.kill(v, 0, 0);
+    run(w, 1);
+    expect(p.every((u) => u.inside === 0)).toBe(true);
+    expect(w.events.filter((e) => e.t === 'death' && p.some((u) => u.id === e.id)).length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('objectives', () => {
+  const foe = { type: 'guard', x: 20, y: 2, tag: 'a' };
+  it('eliminate, vehicles, destroy', () => {
+    const a = world({ enemies: [foe] }, { type: 'eliminate', text: 't' });
+    run(a, 0.1);
+    expect(a.outcome).toBe('playing');
+    a.kill(a.units.find((u) => u.team === 1)!, 0, 0); run(a, 0.1);
+    expect(a.outcome).toBe('success');
+    const b = world({ enemies: [{ type: 'tank', x: 20, y: 2, tag: 't' }, foe] }, { type: 'vehicles', tag: 't', text: 't' });
+    b.kill(b.units.find((u) => u.tag === 't')!, 0, 0); run(b, 0.1);
+    expect(b.outcome).toBe('success');
+    const c = world({ props: [{ type: 'hut', x: 18, y: 10, tag: 'h' }] }, { type: 'destroy', tag: 'h', text: 't' });
+    c.damageProp(c.map.props[0]!, 999, 0); run(c, 0.1);
+    expect(c.outcome).toBe('success');
+  });
+  it('capture needs a clear zone, extract needs everybody', () => {
+    const zone = { x: 3, y: 8, r: 3 }, a = world({}, { type: 'capture', zone, text: 't' }), e = dummy(a, 'infantry', 4, 8);
+    e.hp = 1e9; run(a, 6);
+    expect(a.outcome).toBe('playing');
+    a.kill(e, 0, 0); run(a, 6);
+    expect(a.outcome).toBe('success');
+    const b = world({}, { type: 'extract', zone: { x: 18, y: 8, r: 2 }, text: 't' });
+    b.players()[0]!.x = px(18); run(b, 0.1);
+    expect(b.outcome).toBe('playing');
+    b.players()[1]!.x = px(18); run(b, 0.1);
+    expect(b.outcome).toBe('success');
+  });
+  it('survive and protect', () => {
+    const o: ObjectiveDef = { type: 'survive', seconds: 2, protect: 'r', text: 't' }, props = [{ type: 'radio', x: 12, y: 8, tag: 'r' }], a = world({ props }, o), b = world({ props }, o);
+    run(a, 2.2);
+    expect(a.outcome).toBe('success');
+    b.damageProp(b.map.props[0]!, 9999, 0); run(b, 0.1);
+    expect(b.outcome).toBe('failed');
+  });
+  it('rescue: follows home, fails when the prisoner dies', () => {
+    const o: ObjectiveDef = { type: 'rescue', tag: 'c', zone: { x: 3, y: 8, r: 2 }, text: 't' }, props = [{ type: 'cage', x: 12, y: 8, tag: 'c' }], a = world({ props }, o), ids = a.players().map((u) => u.id);
+    a.orderMove(ids, px(12), px(8)); run(a, 6);
+    expect(a.units.find((u) => u.def.id === 'prisoner')!.follow).toBeGreaterThan(0);
+    a.orderMove(ids, px(3), px(8)); run(a, 8);
+    expect(a.outcome).toBe('success');
+    const b = world({ props }, o);
+    b.kill(b.units.find((u) => u.def.id === 'prisoner')!, 0, 0); run(b, 0.1);
+    expect(b.outcome).toBe('failed');
+  });
+  it('convoy: escapes or burns', () => {
+    const o: ObjectiveDef = { type: 'convoy', tag: 'v', text: 't' }, enemies = [{ type: 'jeep', x: 16, y: 2, tag: 'v', at: 0.5, patrol: [[20, 2], [20, 5]] as [number, number][] }], a = world({ enemies }, o), b = world({ enemies }, o);
+    a.players().forEach((u) => { u.hp = 1e9; }); run(a, 12);
+    expect(a.outcome).toBe('failed');
+    run(b, 1);
+    b.kill(b.units.find((u) => u.tag === 'v')!, 0, 0); run(b, 0.1);
+    expect(b.outcome).toBe('success');
+  });
+  it('losing the squad fails the mission', () => {
+    const w = world();
+    for (const u of w.players()) w.kill(u, 0, 0);
+    run(w, 0.1);
+    expect(w.outcome).toBe('failed');
+  });
+});
+
+describe('bot', () => {
+  it.each(MISSIONS.map((m) => [m.id, m] as const))('can finish %s', (_id, m) => {
+    let won = false;
+    for (let s = 1; s <= 14 && !won; s++) won = playBot(m, { seed: s, rank: 2, weapon: s % 2 && m.squad > 2 ? 'rifle' : 'smg', limit: 320 }).outcome === 'success';
+    expect(won).toBe(true);
+  });
+});
