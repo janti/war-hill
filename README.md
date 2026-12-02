@@ -2,9 +2,9 @@
 
 ### Small squads. Big trouble.
 
-![The hill: crosses above, a cheerful queue of recruits below](docs/images/hill.png)
+![Crosses on the terraces, a steam train in the rain and recruits waiting on the platform](docs/images/hill.png)
 
-**The queue is long. The hill is green. Both are about to change.**
+**The platform is full. The hill is empty. Both are about to change.**
 
 War Hill is a fast, darkly funny squad shooter for PC, inspired by the small-squad action games of the early nineties. Take up to five tiny soldiers with names like *Biscuit Plum* and *Gravy Fusspot* into 18 short missions. Point, click, blow things up, and try to bring everybody home.
 
@@ -12,11 +12,15 @@ You will not bring everybody home.
 
 ## The hill remembers
 
-Every soldier comes from the queue. Every soldier you lose gets a grave, and nobody ever comes back. Not by retrying, not by reloading.
+Recruits wait at the station with their suitcases, dozing, drinking coffee and trying not to look up. The departure board is honest: *Front, one way. Return, cancelled.* Every soldier you lose gets a grave on the terraces above, and nobody ever comes back. Not by retrying, not by reloading.
 
 - **Their rank is on the stone.** Ten ranks, from Recruit to Colonel.
 - **Their service is in the cross.** A rookie gets two planks. A veteran of fourteen missions gets gold and a wreath.
 - **Their epitaph is unhelpful.** *"Thought cover was optional."*
+
+Night falls, rain turns to snow, candles burn for the veterans, and the platform slowly empties.
+
+![Night at the station: candles on the graves, few recruits left](docs/images/night.png)
 
 By mission ten you will have a favourite. That is when it starts to hurt.
 
@@ -107,4 +111,6 @@ Design rules and project status: [GAME_SPEC](docs/GAME_SPEC.md), [STATE](docs/ST
 
 ---
 
-*The free helmet remains property of the army.*
+Third-party licences: [THIRD_PARTY_NOTICES](public/THIRD_PARTY_NOTICES.txt).
+
+*Return tickets are non-refundable. Also non-existent.*

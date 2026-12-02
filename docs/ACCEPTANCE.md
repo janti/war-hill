@@ -5,7 +5,7 @@ Levels: Not started, Implemented, Tested (automated), Verified (seen in the brow
 |---|---|
 | Recruit pool, ranks, permanent death, idempotent results | Tested |
 | Save, migration, corruption, refresh mid-mission | Tested, refresh also in the browser |
-| Hill, queue, graves (1 and 130), grave card | Verified |
+| Station, crowd, train, graves (up to 150), moods, grave card | Verified |
 | Move, fire, both-button special, destroy a hut | Tested in the browser |
 | All primaries, rocket, launcher, grenade, mine, smoke | Tested; SMG, rocket, flamethrower, smoke Verified |
 | Enemy AI (sight, hearing, attack) | Tested |

@@ -89,6 +89,7 @@ const LOOKS: Record<string, Look> = {
   rocketeer: { coat: 0x984050, legs: 0x5c3040, hat: 0x74303c, style: 'helmet', skin: 0xd8a078, pack: 0x708088 },
   officer: { coat: 0x7c2430, legs: 0x3c2c34, hat: 0x5c1c28, style: 'cap', skin: 0xd8a078, stripe: 0xf0d050 },
   prisoner: { coat: 0xf08c30, legs: 0xd87824, hat: 0x6a4428, style: 'hair' },
+  digger: { coat: 0x5c5044, legs: 0x443c34, hat: 0x3c342c, style: 'beret', skin: 0xd8a888 },
 };
 const CIV: Look[] = [
   { coat: 0xd86050, legs: 0x485070, hat: 0x5c3820, style: 'hair' }, { coat: 0x58a868, legs: 0x705840, hat: 0xe0b050, style: 'hair' },
@@ -269,14 +270,29 @@ for (let i = 0; i < 4; i++) { const p = new Px(7, 8), c = [0xf05858, 0xf8d848, 0
 for (let i = 0; i < 2; i++) add(`tuft${i}`, new Px(11, 8).line(2, 7, 1 + i, 2, 0x4c9038).line(5, 7, 5, 0 + i, 0x78b84c).line(8, 7, 9 - i, 2, 0x5ca440));
 for (let i = 0; i < 3; i++) { const p = new Px(96, 36), r = R(); const blobs = Array.from({ length: 9 }, () => [r.range(18, 78), r.range(16, 24), r.range(9, 17), r.range(7, 12)] as const); for (const [x, y, a, b] of blobs) p.ell(x, y + 2, a, b, 0xc8dcec); for (const [x, y, a, b] of blobs) p.ell(x, y, a, b * 0.85, 0xe8f2f8); for (const [x, y, a, b] of blobs) p.ell(x - 2, y - 2, a * 0.75, b * 0.6, 0xffffff); for (let y = 28; y < 36; y++) for (let x = 0; x < 96; x++) p.d[y * 96 + x] = -1; add(`cloud${i}`, p); }
 { const p = new Px(64, 76), r = R(); p.rect(28, 44, 9, 30, 0x7c5430).rect(34, 44, 3, 30, 0x5c3c24).line(30, 50, 18, 38, 0x7c5430, 3).line(34, 50, 46, 36, 0x6c4828, 3); for (let i = 0; i < 70; i++) { const a = r.range(0, 6.28), d = r.range(0, 21); p.ell(32 + Math.cos(a) * d, 28 + Math.sin(a) * d * 0.85, r.range(4, 9), r.range(4, 7), i < 24 ? 0x38742c : r.pick([0x489038, 0x5ca840, 0x80c050, 0x98cc5c])); } add('bigtree', p.outline(0x24401f)); }
-{ const p = new Px(64, 34); p.rect(3, 12, 58, 5, 0xb88450).rect(3, 12, 58, 1, 0xdcac74).rect(5, 17, 54, 15, 0x8c5c34).rect(5, 17, 54, 2, 0x64401f); for (const x of [18, 32, 46]) p.rect(x, 19, 1, 13, 0x6c4428); p.rect(9, 7, 13, 5, 0xf4f0e0).rect(10, 5, 11, 2, 0xe4dcc8).rect(11, 9, 8, 1, 0xa0a0a8).rect(28, 10, 10, 2, 0xf4f0e0).rect(46, 6, 5, 6, 0xd84838).rect(51, 8, 2, 2, 0xd84838); add('desk', p.outline()); }
-{ const l: Look = { coat: 0x6c7848, legs: 0x505838, hat: 0x586440, style: 'cap', stripe: 0xf0d050 }; add('clerk0', person(l, 0, 0)); add('clerk1', person(l, 0, 0, 'yawn')); add('clerk2', person(l, 0, 0, 'coffee')); add('clerk3', person(l, 0, 1)); }
-{ const p = new Px(78, 44); p.rect(6, 18, 4, 26, 0x7c5430).rect(68, 18, 4, 26, 0x7c5430); planks(p, 1, 2, 76, 20, 0xc89858, 19); p.rect(1, 2, 76, 2, 0xe8bc7c); add('sign', p.outline()); }
+// Railway station.
+{ const l: Look = { coat: 0x2c3c64, legs: 0x283048, hat: 0xb03030, style: 'cap', stripe: 0xf0d050 }; add('master0', person(l, 0, 0)); add('master1', person(l, 0, 0, 'yawn')); add('master2', person(l, 0, 0, 'coffee')); add('master3', person(l, 1, 0, 'scratch')); }
+CIV.forEach((l, i) => { const a = person(l, 0, 0), p = new Px(22, 28); for (let y = 0; y < 28; y++) for (let x = 0; x < 22; x++) { if (y >= 23 && a.get(x, y) >= 0) p.set(x, y, a.get(x, y)); } for (let y = 0; y < 20; y++) for (let x = 0; x < 22; x++) if (a.get(x, y) >= 0) p.set(x, y + 4, a.get(x, y)); add(`civ${i}_sit`, p); });
+{ const p = new Px(92, 78); bricks(p, 4, 34, 84, 43, 0xb07058); tiles(p, 0, 10, 92, 26, 0x4c5864, 9); p.poly([[30, 34], [46, 14], [62, 34]], 0xc88c70).ell(45.5, 27, 5.5, 5.5, 0xf4f0e0).rect(45, 23, 1, 5, OUT).rect(45, 27, 4, 1, OUT); door(p, 39, 54, 14, 23, 0x3c5c4c); win(p, 12, 46, 14, 14); win(p, 66, 46, 14, 14); p.rect(6, 37, 80, 5, 0xe4d8b8).rect(6, 41, 80, 1, 0x8c8068); shade(p, 74, 2, 8, 14, 0x98604c); add('station', p.outline()); }
+{ const p = new Px(88, 58); p.rect(8, 40, 3, 18, 0x50545c).rect(77, 40, 3, 18, 0x50545c).rect(1, 2, 86, 41, 0x3c4048).rect(3, 4, 82, 37, 0x14161c).rect(1, 2, 86, 1, 0x7c828c); add('board', p.outline()); }
+{ const p = new Px(44, 18); p.rect(2, 3, 40, 3, 0x9c6c40).rect(2, 7, 40, 2, 0x84582f).rect(1, 11, 42, 3, 0xb08050).rect(4, 13, 2, 5, 0x3c4048).rect(38, 13, 2, 5, 0x3c4048); add('bench', p.outline()); }
+{ const p = new Px(14, 50); p.rect(6, 10, 2, 39, 0x343c44).rect(4, 46, 6, 3, 0x343c44).rect(3, 2, 8, 9, 0xffe090).rect(4, 3, 3, 6, 0xfff8d0).rect(2, 0, 10, 2, 0x343c44); add('platlamp', p.outline()); }
+add('bag0', new Px(11, 9).rect(1, 3, 9, 5, 0x9c5c34).rect(1, 5, 9, 1, 0x6c3c20).rect(4, 1, 3, 2, 0x4c2c18).outline());
+add('bag1', new Px(10, 10).ell(4.5, 5.5, 4, 3.6, 0x6c7c50).rect(3, 1, 3, 2, 0xc0a870).outline());
+{ // Steam engine, faces right.
+  const p = new Px(84, 46), G = 0x345848; p.rect(4, 12, 22, 24, G).rect(2, 9, 26, 4, 0x24302c).rect(8, 16, 13, 9, 0xf0d890).rect(8, 16, 13, 2, 0xfff0c0); p.rect(26, 17, 46, 18, G).rect(26, 18, 46, 2, light(G, 0.35)).rect(26, 32, 46, 3, dark(G, 0.3)); for (const x of [36, 50, 63]) p.rect(x, 17, 2, 18, 0xd0a840);
+  p.rect(62, 5, 8, 12, 0x2c3034).rect(60, 3, 12, 3, 0x40464c).ell(44, 16, 4, 4, 0xd0a840).rect(72, 18, 4, 16, 0x2c3034).rect(75, 22, 4, 5, 0xffe890).rect(2, 35, 78, 4, 0xa03028); p.poly([[76, 39], [83, 45], [72, 45]], 0x50565c);
+  for (const [x, r2] of [[14, 6], [32, 6], [48, 6], [66, 4]] as const) p.ell(x, 45 - r2, r2, r2, 0x24262a).ell(x, 45 - r2, r2 - 2, r2 - 2, 0xa03028).ell(x, 45 - r2, 1, 1, 0xe0e0e0); p.rect(14, 38, 36, 2, 0xb8bcc0); add('loco', p.outline()); }
+{ const p = new Px(88, 42), c = 0x7c3c34; p.rect(2, 4, 84, 28, c).rect(1, 1, 86, 4, 0x4c4844).rect(1, 1, 86, 1, 0x7c7870).rect(2, 22, 84, 2, 0xd8b868).rect(2, 30, 84, 3, dark(c, 0.4)).rect(0, 33, 88, 3, 0x2c2c30); for (const x of [8, 22, 54, 68]) p.rect(x - 1, 8, 12, 12, 0x4c2420).rect(x, 9, 10, 10, 0xf0d890).rect(x, 9, 10, 2, 0xfff0c0); p.rect(38, 7, 11, 26, dark(c, 0.3)).rect(40, 9, 7, 9, 0xf0d890).rect(46, 21, 1, 3, 0xe0c050); for (const x of [14, 24, 64, 74]) p.ell(x, 37, 4, 4, 0x24262a).ell(x, 37, 1.6, 1.6, 0x90949c); add('wagon', p.outline()); }
+{ const p = new Px(36, 74); bricks(p, 6, 22, 24, 51, 0xa8a090); p.poly([[2, 22], [18, 1], [34, 22]], 0x50505c).poly([[2, 22], [18, 1], [14, 22]], 0x646470).rect(11, 27, 14, 14, 0x24242c).ell(17.5, 35, 4, 4, 0xd0a840).rect(14, 37, 8, 2, 0xd0a840).rect(17, 39, 1, 2, 0x8c6820); door(p, 13, 56, 10, 17); win(p, 15, 45, 5, 6); add('belltower', p.outline()); }
+add('shovel', new Px(7, 24).rect(3, 2, 1, 14, 0xa87c48).rect(1, 0, 5, 2, 0x8c6438).rect(1, 15, 5, 7, 0xa8b0b8).rect(2, 22, 3, 1, 0xd0d8e0).outline());
+for (let f = 0; f < 2; f++) add(`candle${f}`, new Px(5, 9).rect(1, 5, 3, 4, 0xf4ecd8).rect(2, 2 - f, 1, 3 + f, 0xffa030).rect(1 + f, 3, 2, 1, 0xffe070));
+add('sun', new Px(36, 36).ell(17.5, 17.5, 17, 17, 0xffffff, 60).ell(17.5, 17.5, 13, 13, 0xffffff));
 for (let f = 0; f < 3; f++) { const p = new Px(34, 64); p.rect(2, 0, 3, 64, 0xd8d8d8).rect(4, 0, 1, 64, 0xa0a0a8).ell(3, 1, 2, 2, 0xf0d050); for (let x = 0; x < 27; x++) { const o = Math.round(Math.sin(x / 4 + f * 2.1) * 1.6); p.rect(6 + x, 4 + o, 1, 6, 0x4f86c6).rect(6 + x, 10 + o, 1, 5, 0xf4f0e0).rect(6 + x, 15 + o, 1, 6, 0x4f86c6); } add(`flag${f}`, p); }
 add('bird0', new Px(9, 5).line(0, 0, 4, 3, 0x384858).line(4, 3, 8, 0, 0x384858)); add('bird1', new Px(9, 5).line(0, 3, 4, 2, 0x384858).line(4, 2, 8, 3, 0x384858));
 add('dot', new Px(2, 2).rect(0, 0, 2, 2, 0xffffff));
 
-for (const [n, p] of sprites) if (/^(o_|x_|bigtree|flower|tuft|cloud|desk|sign|flag|deb_)/.test(n)) for (let i = 0; i < p.d.length; i++) if (p.d[i]! >= 0) p.d[i] = grade(p.d[i]!);
+for (const [n, p] of sprites) if (/^(o_|x_|bigtree|flower|tuft|cloud|station|bench|bag|belltower|loco|wagon|flag|deb_)/.test(n)) for (let i = 0; i < p.d.length; i++) if (p.d[i]! >= 0) p.d[i] = grade(p.d[i]!);
 
 // --- pack and write -----------------------------------------------------------------------------------------------
 const W = 1024, order = [...sprites].sort((a, b) => b[1].h - a[1].h);

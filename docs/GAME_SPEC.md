@@ -1,12 +1,12 @@
 # WAR HILL - game specification (durable)
 
-Identity: fast, readable small-squad action. Emotional core: cheerful recruitment queue vs. growing graveyard. Losing a veteran must hurt.
+Identity: fast, readable small-squad action. Emotional core: cheerful recruits on the platform vs. growing graveyard. Losing a veteran must hurt.
 
 ## Loop
-Hill -> briefing -> mission -> debrief (promotions, casualties) -> hill (new graves, queue advances) -> replacements -> next mission.
+Hill -> briefing -> mission -> debrief (promotions, casualties) -> hill (new graves, recruits leave by train) -> replacements -> next mission.
 
 ## Memorial hill (main menu)
-Animated: clouds, wind in trees/grass/flowers, warm light. One grave per dead soldier, deterministic non-overlapping slots, 150+ supported. Queue = recruit pool (visible part + exact count), desk and bored officer, idle gags (yawn, scratch, look at graves, helmet, stumble, push, coffee, step out). Every grave is a cross on a slab: the slab ALWAYS shows the rank insignia, the cross gets finer with missions survived (0 plain wood, 1 carved wood, 3 stone, 6 ringed stone, 10 gilded marble, 14 golden with wreath). Hover shows name and rank. Grave click: name, rank, missions survived, kills, mission of death, epitaph. Actions: New Campaign (confirm if one exists), Continue, Next Mission, Barracks, Memorial, Settings, Credits. Shows active, veterans, fallen, recruits, progress.
+Terraced cemetery with stone walls, stairs, bell tower and gravedigger above a railway station. One grave per dead soldier, deterministic plots, 150+ supported, candles for veterans (3+ missions). The platform crowd is the recruit pool (up to 36 drawn, exact count on the departure board). Recruits sit, sleep, drink coffee, look at the graves, push. New soldiers board a steam train. Time of day and weather follow campaign progress; dawn for the last mission. Deliberately our own composition: do not turn it back into a round grave hill with a queue in front. Every grave is a cross on a slab: the slab ALWAYS shows the rank insignia, the cross gets finer with missions survived (0 plain wood, 1 carved wood, 3 stone, 6 ringed stone, 10 gilded marble, 14 golden with wreath). Hover shows name and rank. Grave click: name, rank, missions survived, kills, mission of death, epitaph. Actions: New Campaign (confirm if one exists), Continue, Next Mission, Barracks, Memorial, Settings, Credits. Shows active, veterans, fallen, recruits, progress.
 
 ## Campaign
 Recruits: Weekend Warrior 150, Standard Issue 100, Meat Grinder 60. Every soldier consumes one. Dead never return. Failure resurrects nobody. No living soldiers and no recruits = campaign over.

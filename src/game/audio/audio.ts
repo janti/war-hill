@@ -23,6 +23,7 @@ const SFX: Record<string, Sfx> = {
   reload: { noise: [3000, 2200, 0.03, 0.2], tone: [[900, 600, 0.03, 0.1, 'square']] }, empty: { tone: [[1200, 900, 0.03, 0.14, 'square']], gap: 0.25 },
   pickup: { tone: [[520, 520, 0.07, 0.2, 'square'], [780, 780, 0.14, 0.14, 'square']] }, board: { noise: [500, 900, 0.12, 0.25], tone: [[160, 110, 0.1, 0.25, 'square']] },
   smoke: { noise: [3000, 900, 1.1, 0.25] }, alarm: { tone: [[640, 900, 0.3, 0.16, 'square'], [900, 640, 0.6, 0.12, 'square']], gap: 2 },
+  whistle: { tone: [[880, 900, 0.5, 0.1, 'square'], [1170, 1190, 0.45, 0.08, 'square']], noise: [5000, 3000, 0.5, 0.06], gap: 0.6 }, chuff: { noise: [900, 250, 0.16, 0.22], gap: 0.1 },
   click: { tone: [[620, 480, 0.04, 0.15, 'square']] }, order: { tone: [[440, 560, 0.05, 0.07, 'triangle']], gap: 0.2 }, quack: { tone: [[300, 210, 0.09, 0.13, 'sawtooth']], gap: 0.25 }, shovel: { noise: [1400, 600, 0.12, 0.3], tone: [[140, 80, 0.1, 0.2, 'sine']] },
 };
 

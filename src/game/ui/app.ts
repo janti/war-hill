@@ -63,8 +63,7 @@ export class App {
       ${c && !won && !over ? (gap ? b('recruit', `Recruit ${gap}`, 'hot') : b(c.active ? 'continue' : 'brief', c.active ? 'Continue' : c.mission || c.stats.attempts ? 'Next Mission' : 'First Mission', 'hot')) : ''}
       ${b('new', 'New Campaign', c && !over && !won ? '' : 'hot')}${b('barracks', 'Barracks', '', !c || !living(c).length)}${b('memorial', 'Memorial', '', !c)}${b('settings', 'Settings')}${b('credits', 'Credits')}${DESKTOP ? b('quit', 'Quit') : ''}</nav>
       ${c ? `<aside><dl><dt>Active soldiers</dt><dd>${living(c).length}</dd><dt>Veterans</dt><dd>${living(c).filter((s) => s.survived > 0).length}</dd><dt>Fallen</dt><dd>${fallen(c).length}</dd><dt>Recruits waiting</dt><dd data-recruits>${c.recruits}</dd><dt>Missions</dt><dd>${Math.min(c.mission, MISSIONS.length)} / ${MISSIONS.length}</dd></dl>
-      <p>${won ? `You went home. ${fallen(c).length} did not.` : over ? 'Nobody left to send. The hill is full and the queue is empty.' : `${DIFFICULTIES[c.difficulty].name}. Next: ${esc(n!.name)}.`}</p></aside>` : '<aside><p>The hill is green and the queue is long. Start a campaign.</p></aside>'}
-      ${c ? `<div class="count">${c.recruits > 19 ? `+${c.recruits - 19} more in the queue` : c.recruits ? `${c.recruits} in the queue` : 'The queue is empty'}</div>` : ''}`;
+      <p>${won ? `You went home. ${fallen(c).length} did not.` : over ? 'Nobody left to send. The hill is full and the platform is empty.' : `${DIFFICULTIES[c.difficulty].name}. Next: ${esc(n!.name)}.`}</p></aside>` : '<aside><p>The terraces are empty and the next train is on time. Start a campaign.</p></aside>'}`;
   }
   showGrave(id: number): void {
     const s = soldier(this.campaign!, id);
@@ -89,7 +88,7 @@ export class App {
       case 'weapon': if (c) { const s = soldier(c, Number(v))!, list = unlockedWeapons(c.mission), all = PRIMARIES.filter((w) => list.includes(w)); s.weapon = all[(all.indexOf(s.weapon) + 1) % all.length]!; this.save(); if (document.querySelector('[data-panel=briefing]')) this.briefing(); else this.barracks(); } break;
       case 'memorial': this.memorial(); break;
       case 'settings': this.settingsPanel(); break;
-      case 'credits': this.panel('credits', '<h2>Credits</h2><p>A love letter to small pixel soldiers of the early nineties. All art, music, maps and bad jokes are original and made of code.</p><p>No actual paperwork was harmed.</p><p><small>*Helmet remains property of the army.</small></p>' + this.close()); break;
+      case 'credits': this.panel('credits', '<h2>Credits</h2><p>A love letter to small pixel soldiers of the early nineties. All art, music, maps and bad jokes are original and made of code.</p><p>No actual paperwork was harmed.</p><p><small>Return tickets are non-refundable. Also non-existent.</small></p><p><small>Third-party licences: THIRD_PARTY_NOTICES.txt</small></p>' + this.close()); break;
       case 'quit': window.close(); break;
       case 'resume': this.mission().setPaused(false); break;
       case 'retreat': this.drop('panel'); this.mission().retreat(); break;

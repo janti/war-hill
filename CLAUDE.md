@@ -1,6 +1,6 @@
 # WAR HILL - operating manual
 
-Browser game, spiritual successor to Cannon Fodder (1993). Small squads, big explosions, permanent death, dark humour.
+Small-squad action game. Small squads, big explosions, permanent death, dark humour.
 Everything (art, music, names, maps, code) is original. Ships as a standalone Windows game (Electron) and as a static site: no backend, no accounts, no network.
 
 ## Resume protocol
@@ -24,7 +24,7 @@ Memory: docs/GAME_SPEC.md (rules), STATE.md (now), TASKS.md (backlog), DECISIONS
 
 ## Non-negotiable
 - Max 5 controlled soldiers. Mouse-first. Missions 3-8 min, one primary objective, at most one optional.
-- Permanent death, exactly one grave per dead soldier, recruit queue equals the recruit pool, blood on by default.
+- Permanent death, exactly one grave per dead soldier, the crowd on the station platform equals the recruit pool, blood on by default.
 - No RTS, RPG trees, base building, monetisation.
 
 ## Context rules

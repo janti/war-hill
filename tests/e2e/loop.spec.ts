@@ -28,7 +28,7 @@ test('casualty, promotion, grave, replacement, refresh, next mission', async ({ 
   await page.screenshot({ path: 'test-results/debrief.png' });
   await page.click('[data-a=tohill]');
   await page.waitForTimeout(1600);
-  expect(await wh(page, 'wh.hill.queueInfo')).toEqual({ visible: 19, graves: 1, total: 98 });
+  expect(await wh(page, 'wh.hill.queueInfo')).toEqual({ visible: 36, graves: 1, total: 98 });
   const dead = (await saved(page)).soldiers.find((s: any) => s.status === 'dead');
   const at = await page.evaluate(() => { const s = (window as any).__wh.hill, g = [...s.graves.values()][0], c = s.cameras.main; return { x: (g.x - c.worldView.x) * c.zoom, y: (g.y - 6 - c.worldView.y) * c.zoom }; });
   await page.mouse.click(at.x, at.y);
