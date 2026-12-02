@@ -1,42 +1,110 @@
-# War Hill
+# WAR HILL
 
-Small squads. Big trouble. A browser action game in the spirit of the small-squad shooters of the early nineties, with original art, music, maps and code.
+### Small squads. Big trouble.
+
+![The hill: crosses above, a cheerful queue of recruits below](docs/images/hill.png)
+
+**The queue is long. The hill is green. Both are about to change.**
+
+War Hill is a fast, darkly funny squad shooter for PC, inspired by the small-squad action games of the early nineties. Take up to five tiny soldiers with names like *Biscuit Plum* and *Gravy Fusspot* into 18 short missions. Point, click, blow things up, and try to bring everybody home.
+
+You will not bring everybody home.
+
+## The hill remembers
+
+Every soldier comes from the queue. Every soldier you lose gets a grave, and nobody ever comes back. Not by retrying, not by reloading.
+
+- **Their rank is on the stone.** Ten ranks, from Recruit to Colonel.
+- **Their service is in the cross.** A rookie gets two planks. A veteran of fourteen missions gets gold and a wreath.
+- **Their epitaph is unhelpful.** *"Thought cover was optional."*
+
+By mission ten you will have a favourite. That is when it starts to hurt.
+
+## Into the field
+
+| | |
+|---|---|
+| ![Desert firefight beside a watchtower](docs/images/desert.png) | ![A squad under fire from a tank](docs/images/tank.png) |
+| ![Snow mission among pines and a frozen lake](docs/images/snow.png) | ![One soldier wading and shooting, another swimming](docs/images/river.png) |
+
+- **18 missions in 6 environments:** jungle, desert, snow, countryside, city and military base.
+- **14 weapons**, from the trusty SMG to flamethrowers, rockets and mines. *"Remember where you put it."*
+- **Almost everything breaks.** Flatten huts, set off chains of fuel barrels, or drop a bridge from under a tank.
+- **Jeeps, light armour, tanks and motorboats**, some of them yours.
+- **Enemies that look and listen.** They cannot see through walls, but they do hear gunfire. A quiet gun changes the plan.
+- **Water with consequences.** Wade and shoot in the shallows. In deep water you swim slowly and cannot fire a shot.
+- **Three difficulty levels:** Weekend Warrior, Standard Issue and Meat Grinder. The last one advises you to bring a shovel.
+
+No accounts, no ads, no loot boxes and no internet connection needed. Just you, the mouse and the paperwork.
+
+## Play
+
+You need [Node.js](https://nodejs.org) to build the game (developed with version 24).
+
+**Windows game**
+
+```
+git clone https://github.com/janti/war-hill.git
+cd war-hill
+npm install
+npm run desktop:build
+```
+
+The `release` folder then holds a portable exe (one file, nothing to install) and an installer. The finished game needs neither Node nor a browser. The files are unsigned, so Windows SmartScreen may ask for confirmation on other computers.
+
+**In the browser**
 
 ```
 npm install
-npm run dev      # http://localhost:5199
-npm run build    # static site in dist/, deploy anywhere
+npm run dev
 ```
 
-Pale water is shallow: slow, but you can shoot. Dark water is deep: soldiers swim very slowly and cannot use any weapon. Bridges and boats are there for a reason.
+Open http://localhost:5199.
 
-Recruit soldiers from the queue, keep them alive through 18 missions, bury the ones you could not. Death is permanent.
+## Controls
 
 | Input | Action |
 |---|---|
-| Left mouse (hold) | Move |
-| Right mouse (hold) | Fire at the cursor |
-| Both buttons, X or Shift+right | Special weapon |
+| **Left mouse** (hold) | Move |
+| **Right mouse** (hold) | Fire at the cursor |
+| **Both buttons**, X or Shift+right | Special weapon |
 | 1-5 / Q | One soldier / whole squad |
 | E, T, R | Swap gun, next special, reload |
-| G / F | Grenade / take weapon, enter or leave a vehicle |
+| G / F | Grenade / take a weapon, enter or leave a vehicle |
 | WASD, Space, wheel | Camera, centre, zoom |
 | Esc | Pause, settings, retreat |
+| F11 or Alt+Enter | Full screen (Windows game) |
 
-## Windows version
-`npm run desktop:build` creates two files in `release/`:
-- `War-Hill-Setup-1.2.0.exe`: installer with shortcuts and uninstaller.
-- `War-Hill-Portable-1.2.0.exe`: one file, no installation. It unpacks itself first, so it starts more slowly.
+## Good to know
 
-Neither needs a browser, Node or a network connection. Saves are in `%APPDATA%\War Hill`. F11 or Alt+Enter toggles full screen. The files are unsigned, so Windows SmartScreen may ask for confirmation on other computers. `npm run desktop` starts it without packaging.
+- **Saves are automatic.** Deaths are written at once. If you quit during a mission, it restarts with the survivors. The Windows game keeps its saves in `%APPDATA%\War Hill`, separate from the browser.
+- **Blood** is on by default and can be turned down or off in the settings.
+- **Mouse and keyboard only.** There are no touch controls.
+- **Still being tuned.** Mission length and difficulty have so far been balanced mostly with a test bot. Feedback is welcome.
 
-## Saves
-Progress lives in the browser's LocalStorage. Deaths are written at once. Closing the page during a mission restarts it with the survivors; nobody comes back and nobody is recruited twice. A damaged save is kept aside and the previous one is restored.
+## Under the hood
 
-## Development
-`npm run typecheck`, `npm test`, `npm run test:e2e` (once: `npx playwright install chromium`), `npm run validate`, `npm run assets`, `node scripts/balance.ts 20` (bot report), `node scripts/tour.ts m7` (screenshots). Project memory: CLAUDE.md and docs/.
+TypeScript, Phaser 3, Vite and Electron. All pixel art is generated by a script, and all music and sound effects are synthesised while you play. The game rules run without graphics, so a bot can play every mission in the test suite.
 
-## Known limitations
-- Mouse and keyboard only; no touch controls.
-- Balance and length are tuned with a bot, not with a group of players. The bot finishes most missions in under a minute; people take longer.
-- Automated browser tests run in Chromium only.
+<details>
+<summary>Developer commands</summary>
+
+| Command | Purpose |
+|---|---|
+| `npm run typecheck`, `npm test` | Types and unit tests |
+| `npm run test:e2e` | Browser tests in Chromium (first `npx playwright install chromium`) |
+| `npm run test:desktop` | Tests the packaged Windows game (after `desktop:build`) |
+| `npm run build` | Static website in `dist/` |
+| `npm run desktop` | Windows game without packaging |
+| `npm run assets` | Regenerates the sprite atlas and icon |
+| `npm run validate` | Checks all missions |
+| `node scripts/balance.ts 20` | Bot results per mission |
+| `node scripts/tour.ts m7` | Mission screenshots |
+
+Design rules and project status: [GAME_SPEC](docs/GAME_SPEC.md), [STATE](docs/STATE.md), [TASKS](docs/TASKS.md).
+
+</details>
+
+---
+
+*The free helmet remains property of the army.*
