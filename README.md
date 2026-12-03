@@ -33,6 +33,7 @@ By mission ten you will have a favourite. That is when it starts to hurt.
 | ![Desert firefight beside a watchtower](docs/images/desert.png) | ![A squad under fire from a tank](docs/images/tank.png) |
 | ![Snow mission among pines and a frozen lake](docs/images/snow.png) | ![Firefight on a wooden bridge over a reedy river](docs/images/river.png) |
 
+- **Pixel art in real light.** Muzzle flashes, fires and explosions light up the battlefield, everything casts its own shadow, and the night has lanterns. Prefer it plain? One switch in the settings.
 - **22 missions in 6 environments:** jungle, desert, snow, countryside, city and military base.
 - **14 weapons**, from the trusty SMG to flamethrowers, rockets and mines. *"Remember where you put it."*
 - **The dead have opinions.** Keep shooting a body and it loses its hat, its uniform and finally its patience. Wasted ammunition is deducted from your wages, and complaints are posted at the station.

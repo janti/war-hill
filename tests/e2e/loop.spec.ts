@@ -178,6 +178,30 @@ test('the camera follows the squad again after looking around', async ({ page })
   expect(await wh(page, '(() => { const v = wh.mission.cameras.main.worldView, u = w.players()[0]; return u.x > v.x + 20 && u.x < v.right - 20 && u.y > v.y && u.y < v.bottom; })()')).toBe(true);
 });
 
+test('dynamic light covers the whole view, shines at night and can be switched off', async ({ page }) => {
+  const errors = await begin(page);
+  const sample = (): Promise<{ size: boolean; squad: number; dark: number }> => page.evaluate(async () => {
+    const m = (window as any).__wh.mission, l = m.lighting, u = m.world.players()[0], map = l.map;
+    const px = (x: number, y: number): Promise<number> => new Promise((r) => map.snapshotPixel(Math.round(x), Math.round(y), (c: any) => r(c.red + c.green + c.blue)));
+    const lx = (u.x - map.x) / 2, ly = (u.y - map.y) / 2;
+    return { size: map.displayWidth >= m.cameras.main.worldView.width, squad: await px(lx, ly), dark: await px(map.width - 6, map.height - 6) };
+  });
+  expect((await sample()).size).toBe(true);
+  await page.evaluate(() => { const a = (window as any).__wh.app; a.campaign.active = null; a.campaign.mission = 20; a.act('tohill', ''); });
+  await page.click('[data-a=recruit]');
+  await page.click('[data-a=brief]');
+  await page.click('[data-a=launch]');
+  await page.waitForTimeout(1200);
+  const night = await sample();
+  expect(night.dark).toBeGreaterThan(200); // never pitch black
+  expect(night.squad).toBeGreaterThan(night.dark + 80); // the lantern
+  await page.keyboard.press('Escape');
+  await page.click('[data-a=settings]');
+  await page.uncheck('[data-s=modern]');
+  await expect.poll(() => wh(page, 'wh.mission.lighting.map.visible')).toBe(false);
+  expect(errors).toEqual([]);
+});
+
 test('X and G are separate weapons', async ({ page }) => {
   await begin(page);
   await wh(page, '(() => { w.specials.rocket = 1; w.specials.grenade = 2; w.special = "rocket"; w.units.filter(u => u.team === 1).forEach(u => { u.x = 20; u.y = 20; }); })()');

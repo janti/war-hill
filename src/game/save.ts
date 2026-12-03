@@ -92,8 +92,8 @@ export function loadCampaign(store: Store, slot: Slot = 1): LoadResult {
     : { campaign: null, notice: 'The save was damaged and could not be read. A copy was kept.' };
 }
 
-export interface Settings { master: number; music: number; effects: number; mute: boolean; blood: number; shake: boolean }
-export const DEFAULT_SETTINGS: Settings = { master: 0.7, music: 0.5, effects: 0.8, mute: false, blood: 1, shake: true };
+export interface Settings { master: number; music: number; effects: number; mute: boolean; blood: number; shake: boolean; /** Light, cast shadows and glows. */ modern: boolean }
+export const DEFAULT_SETTINGS: Settings = { master: 0.7, music: 0.5, effects: 0.8, mute: false, blood: 1, shake: true, modern: true };
 export function loadSettings(store: Store): Settings {
   const out = { ...DEFAULT_SETTINGS };
   try {
@@ -105,6 +105,7 @@ export function loadSettings(store: Store): Settings {
     }
     if (typeof d.mute === 'boolean') out.mute = d.mute;
     if (typeof d.shake === 'boolean') out.shake = d.shake;
+    if (typeof d.modern === 'boolean') out.modern = d.modern;
   } catch { /* defaults */ }
   return out;
 }

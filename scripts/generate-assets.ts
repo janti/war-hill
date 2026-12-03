@@ -333,6 +333,40 @@ for (let f = 0; f < 3; f++) { const p = new Px(34, 64); p.rect(2, 0, 3, 64, 0xd8
 add('bird0', new Px(9, 5).line(0, 0, 4, 3, 0x384858).line(4, 3, 8, 0, 0x384858)); add('bird1', new Px(9, 5).line(0, 3, 4, 2, 0x384858).line(4, 2, 8, 3, 0x384858));
 add('dot', new Px(2, 2).rect(0, 0, 2, 2, 0xffffff));
 
+/**
+ * Finish: light from the upper left. Black outlines become a dark shade of the colour they enclose (thinner on the lit side),
+ * surfaces get a lit edge, a cool shaded edge, a soft fall-off towards the ground and dithering between the steps.
+ */
+function finish(p: Px, strength: number): void {
+  const d = p.d.slice(), W = p.w, H = p.h, at = (x: number, y: number): C => (x < 0 || y < 0 || x >= W || y >= H ? -1 : d[y * W + x]!);
+  const solid = (x: number, y: number): boolean => { const c = at(x, y); return c >= 0 && c !== OUT; };
+  let top = H, bottom = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (solid(x, y)) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+  const cool = (c: C, k: number): C => mix(c, 0x1c2048, k), warm = (c: C, k: number): C => mix(c, 0xfff0c4, k);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = at(x, y), i = y * W + x;
+    if (c < 0) continue;
+    if (c === OUT) {
+      const rim = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a!, y + b!) < 0);
+      if (!rim) continue; // eyes, windows and details stay crisp
+      const near = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].filter(([a, b]) => solid(x + a!, y + b!)).map(([a, b]) => at(x + a!, y + b!));
+      if (!near.length) continue;
+      const lit = solid(x + 1, y) || solid(x, y + 1), shade = solid(x - 1, y) || solid(x, y - 1);
+      p.d[i] = mix(near[0]!, 0x10122a, lit && !shade ? 0.6 : 0.78);
+      continue;
+    }
+    const edge = (dx: number, dy: number): number => { for (let k = 1; k <= 3; k++) if (!solid(x + dx * k, y + dy * k)) return k; return 4; };
+    const a = Math.min(edge(-1, 0), edge(0, -1)), b = Math.min(edge(1, 0), edge(0, 1)), low = bottom > top ? (y - top) / (bottom - top) : 0, dither = (x + y) % 2;
+    let k = (a === 1 ? 0.26 : a === 2 && dither ? 0.12 : 0) - (b === 1 ? 0.28 : b === 2 && dither ? 0.14 : b === 2 ? 0.06 : 0);
+    k += 0.07 - low * 0.2 + (low > 0.8 && dither ? -0.05 : 0);
+    k *= strength;
+    p.d[i] = k > 0 ? warm(c, Math.min(0.4, k)) : cool(c, Math.min(0.45, -k));
+  }
+}
+for (const [n, p] of sprites) {
+  if (/^(player|enemy|gunner|grenadier|sniper|rocketeer|officer|prisoner|digger|civ|master|v_|t_|w_|k_|skel|bones|camera|p_rocket)/.test(n)) finish(p, 0.85);
+  else if (/^(o_(?!bridge)|station|belltower|loco|wagon|board|bench|platlamp|bigtree|grave_|rail_|wreck)/.test(n)) finish(p, 0.7);
+}
 for (const [n, p] of sprites) if (/^(o_|x_|bigtree|flower|tuft|cloud|station|bench|bag|belltower|loco|wagon|flag|deb_|bridge_|rail_|reed|lily|pebbles)/.test(n)) for (let i = 0; i < p.d.length; i++) if (p.d[i]! >= 0) p.d[i] = grade(p.d[i]!);
 
 // --- pack and write -----------------------------------------------------------------------------------------------

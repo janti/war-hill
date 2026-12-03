@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { audio } from '../audio/audio.ts';
 import { fallen, rankName } from '../campaign.ts';
 import { graveFrame, graveSlots, hasCandle, TERRACES } from '../graves.ts';
+import { lightTextures } from '../rendering/lighting.ts';
 import { grade } from '../rendering/grade.ts';
 import { Rng } from '../sim/rng.ts';
 import { app } from '../ui/app.ts';
@@ -31,7 +32,7 @@ export class HillScene extends Phaser.Scene {
   private sway: { o: Img; p: number; k: number }[] = []; private clouds: Img[] = []; private birds: Img[] = []; private weather: Img[] = []; private steam: { o: Img; t: number; max: number }[] = [];
   private master!: Img; private flag!: Img; private label!: Phaser.GameObjects.Text; private board!: Phaser.GameObjects.Text; private veil!: Phaser.GameObjects.Rectangle;
   private bg!: Img; private sun!: Img; private digger!: Img; private shovel!: Img; private dig = { x: 200, y: 119, tx: 260, ty: 119, t: 3, work: 0 }; private jobs: { x: number; y: number }[] = [];
-  private rng = new Rng(7); private shown = -1; private masterT = 4; private masterF = 0; private mood = -1; private lamps: Img[] = [];
+  private rng = new Rng(7); private shown = -1; private masterT = 4; private masterF = 0; private mood = -1; private lamps: Img[] = []; private halos: Img[] = []; private sunGlow!: Img; private headlight!: Img;
 
   constructor() { super('hill'); }
   create(): void {
@@ -57,6 +58,10 @@ export class HillScene extends Phaser.Scene {
     this.master = img('master0', 178, 244);
     this.digger = img('digger_2_0', 200, 119); this.shovel = this.add.image(0, 0, 'atlas', 'shovel').setOrigin(0.5, 0.9);
     this.label = this.add.text(0, 0, '', { fontFamily: '"Trebuchet MS", sans-serif', fontStyle: 'bold', fontSize: '7px', color: '#fff8e4', backgroundColor: '#2c2024', align: 'center', padding: { x: 3, y: 2 }, resolution: 4 }).setOrigin(0.5, 1).setDepth(900).setVisible(false);
+    lightTextures(this.textures);
+    const glow = (x: number, y: number, r: number, c: number): Img => this.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(c).setScale(r / 64).setDepth(718);
+    this.halos = [[188, 181, 34], [444, 181, 34], [24, 206, 18], [80, 206, 18], [232, 62, 14]].map(([x, y, r]) => glow(x!, y!, r!, 0xffc870));
+    this.sunGlow = glow(300, 38, 72, 0xffd8a0).setDepth(-97); this.headlight = glow(-99, 0, 46, 0xfff0c0).setVisible(false);
     this.veil = this.add.rectangle(0, 0, VW, VH, 0, 0).setOrigin(0).setDepth(700);
     this.syncGraves(true);
     this.syncQueue(true);
@@ -237,6 +242,10 @@ export class HillScene extends Phaser.Scene {
     for (const [i, b] of this.birds.entries()) { b.x += dt * 14; b.y += Math.sin(t * 2 + i) * 0.06; b.setFrame(`bird${Math.floor(t * 5 + i) % 2}`); if (b.x > VW + 300) b.x = -30 - i * 14; }
     for (const s of this.sway) s.o.rotation = Math.sin(t * 1.7 + s.p) * s.k * (0.6 + 0.4 * Math.sin(t * 0.4));
     this.flag.setFrame(`flag${Math.floor(t * 5) % 3}`);
+    const dusk = this.mood === 5 ? 1 : this.mood === 4 ? 0.65 : this.mood === 1 || this.mood === 3 ? 0.35 : 0.22, lit = app.settings.modern;
+    for (const [i, h] of this.halos.entries()) h.setVisible(lit).setAlpha(dusk * (0.55 + Math.sin(t * 9 + i * 4) * 0.03));
+    this.sunGlow.setVisible(lit && this.sun.visible).setTint(this.sun.tintTopLeft).setAlpha(0.42);
+    this.headlight.setVisible(lit && !!this.train).setPosition((this.train?.x ?? 0) + 6, RAIL - 18).setAlpha(0.25 + dusk * 0.4);
     for (const c of this.candles.values()) c.setFrame(`candle${Math.floor(t * 7 + c.x) % 2}`);
     for (const [i, w] of this.weather.entries()) { w.y += dt * (snow ? 16 + (i % 5) * 4 : 330); w.x += dt * (snow ? Math.sin(t + i) * 6 : -52); if (w.y > VH) { w.y = -6; w.x = Math.random() * (VW + 40); } }
     if ((this.masterT -= dt) < 0) { this.masterF = this.masterF ? 0 : this.rng.int(1, 3); this.masterT = this.masterF ? 1.8 : this.rng.range(2, 6); this.master.setFrame(`master${this.masterF}`); }

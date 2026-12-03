@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/audio.ts';
 import { PHOTO_LINES } from '../data/text.ts';
+import { lightTextures } from '../rendering/lighting.ts';
 import { grade } from '../rendering/grade.ts';
 import { Rng } from '../sim/rng.ts';
 import { app } from '../ui/app.ts';
@@ -36,6 +37,8 @@ export class TitleScene extends Phaser.Scene {
     const font = '"Trebuchet MS", sans-serif';
     this.bubble = this.add.text(14, 190, '', { fontFamily: font, fontStyle: 'bold', fontSize: '8px', color: '#2c2024', backgroundColor: '#fff4dc', padding: { x: 5, y: 4 }, wordWrap: { width: 110 }, resolution: 5 }).setOrigin(0, 1).setDepth(400);
     this.plate = this.add.text(240, 246, '', { fontFamily: '"Courier New", monospace', fontStyle: 'bold', fontSize: '7px', color: '#2c2024', backgroundColor: '#d8c8a0', padding: { x: 6, y: 2 }, resolution: 5 }).setOrigin(0.5).setDepth(310);
+    lightTextures(this.textures);
+    for (const [x, y, r, c, a] of [[30, 168, 70, 0xff8040, 0.32], [440, 166, 84, 0xff8040, 0.36], [240, 120, 150, 0xfff0c0, 0.14]] as const) { const g = this.add.image(x, y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(c).setScale(r / 64).setAlpha(a).setDepth(1); this.tweens.add({ targets: g, alpha: a * 0.7, duration: 260 + r * 3, yoyo: true, repeat: -1 }); }
     this.flash = this.add.rectangle(0, 0, VW, VH, 0xffffff, 1).setOrigin(0).setDepth(900).setAlpha(0);
     this.next = this.time.now + 5200;
     this.say(); this.caption();

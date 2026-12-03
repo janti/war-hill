@@ -11,6 +11,7 @@ Done: skeleton stages, signs, forms, wage bill, complaints; new death shout (3c)
 Done: title screen with company photograph and song.
 Done: stronger, visible rank bonuses.
 Done: three save slots, export and import.
+Done: refined sprites, dynamic light, silhouette shadows, clouds, glints.
 ## [P2]
 - [ ] Run the installer by hand on a clean PC; consider code signing (Windows SmartScreen warns about unsigned programs)
 - [ ] npm audit reports development-only findings (vitest, electron-builder); update when compatible versions exist

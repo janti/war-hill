@@ -8,6 +8,8 @@ import { bakeTerrain, groundDetails } from '../rendering/terrain.ts';
 import { bridgeRunsEast, T, waterDepth, type Prop } from '../sim/map.ts';
 import { TILE } from '../sim/nav.ts';
 import { hash } from '../sim/noise.ts';
+import { DAYLIGHT, Lighting, SHADOW_ANGLE } from '../rendering/lighting.ts';
+import { moodFor } from './hill.ts';
 import { markers } from '../sim/objectives.ts';
 import { corpseStage, STEP, World, type GameEvent, type SquadMember, type Unit } from '../sim/world.ts';
 import { app } from '../ui/app.ts';
@@ -15,7 +17,7 @@ import { Hud } from '../ui/hud.ts';
 
 export interface MissionData { index: number; squad: SquadMember[]; seed: number }
 type Img = Phaser.GameObjects.Image;
-interface View { body: Img; gun: Img | null; shadow: Img; ring: Img | null; rank: Phaser.GameObjects.Text | null; step: number; die: number; depth: number; /** Remaining hop of a body, 1 to 0, and its height. */ hop: number; kick: number; stage: number }
+interface View { body: Img; /** Shadow in the shape of the figure. */ cast: Img | null; gun: Img | null; shadow: Img; ring: Img | null; rank: Phaser.GameObjects.Text | null; step: number; die: number; depth: number; /** Remaining hop of a body, 1 to 0, and its height. */ hop: number; kick: number; stage: number }
 interface Bit { o: Img; vx: number; vy: number; vz: number; z: number; g: number; life: number; max: number; spin: number; grow: number; fade: boolean; stain: string; on: boolean; y0: number; tint: number }
 
 const MAX_BITS = 420, MAX_BODIES = 50, NATURE = new Set(['palm', 'bush', 'pine', 'oak', 'cactus', 'rock']);
@@ -30,13 +32,13 @@ export class MissionScene extends Phaser.Scene {
   private decals!: Phaser.GameObjects.RenderTexture; private marks: Img[] = []; private zones!: Phaser.GameObjects.Graphics; private lines!: Phaser.GameObjects.Graphics; private tracers: { a: GameEvent; t: number }[] = [];
   private acc = 0; private left = false; private right = false; private combo = false; private leftAt = -1; private orderAt = 0; private mx = 0; private my = 0; private keys: Record<string, boolean> = {};
   /** True while the player looks around with the keys. */ free = false; private pannedAt = 0; private cx = 0; private cy = 0; private endT = 0; private queued: { kind: string; x: number; y: number } | null = null; private bubbleAt = 0; private bubbles: { el: Phaser.GameObjects.Text; id: number; t: number }[] = []; private data0!: MissionData; private weather: Img[] = [];
-  private orderMark!: Img; private shade!: Phaser.GameObjects.Graphics; private shadeNav = -1; private clean: (() => void)[] = []; frameMs = 0;
+  private lighting!: Lighting; private modern = true; private glints: Img[] = []; private casts: Img[] = []; private orderMark!: Img; private shade!: Phaser.GameObjects.Graphics; private shadeNav = -1; private clean: (() => void)[] = []; frameMs = 0;
 
   constructor() { super('mission'); }
   init(d: MissionData): void { this.data0 = d; }
   create(): void {
     const def = MISSIONS[this.data0.index]!, w = (this.world = new World(def, this.data0.squad, app.campaign!.difficulty, this.data0.seed));
-    this.views = new Map(); this.props = []; this.bits = []; this.bodies = []; this.shotPool = []; this.patchPool = []; this.minePool = []; this.pickupViews = []; this.marks = []; this.tracers = []; this.bubbles = []; this.weather = []; this.clean = [];
+    this.views = new Map(); this.props = []; this.bits = []; this.bodies = []; this.shotPool = []; this.patchPool = []; this.minePool = []; this.pickupViews = []; this.marks = []; this.tracers = []; this.bubbles = []; this.weather = []; this.clean = []; this.casts = []; this.glints = [];
     this.acc = 0; this.left = this.right = this.combo = false; this.leftAt = -1; this.keys = {}; this.free = false; this.paused = false; this.queued = null; this.endT = 0; this.bubbleAt = 3;
     const W = w.map.w * TILE, H = w.map.h * TILE;
     if (this.textures.exists('ground')) this.textures.remove('ground');
@@ -66,6 +68,9 @@ export class MissionScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, W, H + 40).setRoundPixels(true).setBackgroundColor('#1c1a24');
     this.zoomTo(this.defaultZoom());
     this.hud = new Hud(this, app);
+    this.lighting = new Lighting(this, DAYLIGHT[snow ? 3 : moodFor(this.data0.index)]!, W, H);
+    this.lighting.setOn(app.settings.modern); this.modern = app.settings.modern;
+    this.glints = Array.from({ length: 46 }, () => this.add.image(-99, -99, 'atlas', 'spark').setDepth(-890).setTint(0xdcf4ff).setData('t', Math.random() * 2));
     this.bindInput();
     audio.setSong('battle');
     this.events.once('shutdown', () => { for (const f of this.clean) f(); this.hud.destroy(); });
@@ -86,12 +91,55 @@ export class MissionScene extends Phaser.Scene {
     return deck;
   }
   /** Soft shadows to the south-east of everything that stands; redrawn only when something falls. */
+  private drawLight(dt: number): void {
+    if (this.modern !== app.settings.modern) { this.modern = app.settings.modern; this.lighting.setOn(this.modern); this.shadeNav = -1; this.drawShade(); }
+    const l = this.lighting, w = this.world, t = w.time, flicker = (n: number): number => 0.85 + Math.sin(t * 17 + n) * 0.08 + Math.sin(t * 41 + n * 3) * 0.07;
+    // The camera has moved since its last render; take the view it is about to show.
+    const cam = this.cameras.main;
+    cam.preRender();
+    l.begin(dt, cam.worldView);
+    for (const p of w.patches) if (p.kind === 'fire') l.light(p.x, p.y - 8, 92 * flicker(p.x), 0xff9840, Math.min(0.85, p.t), 0.35);
+    for (const s of w.shots) {
+      const k = s.w.projectileType;
+      if (k === 'rocket') l.light(s.x - s.vx * 0.02, s.y - 8, 58, 0xffb060, 0.8, 0.3); else if (k === 'flame') { if (Math.round(s.left) % 3 === 0) l.light(s.x, s.y - 8, 42, 0xff8830, 0.5, 0.3); } else if (k === 'bullet') l.light(s.x, s.y - 8, 13, s.team === 1 ? 0xff7050 : 0xffd080, 0.6, 0.28);
+    }
+    const squad = Math.max(1, w.players().length); // several lanterns side by side must not burn out the picture
+    for (const u of w.units) {
+      if (!u.alive || u.inside) continue;
+      if (u.burn > 0.2) l.light(u.x, u.y - 10, 46 * flicker(u.id), 0xff9040, 0.7, 0.35);
+      if (l.day.lantern) { if (u.soldierId) l.light(u.x, u.y - 8, 125, 0xffe0b0, (l.day.lantern * 1.15) / Math.sqrt(squad), 0.05); else if (u.def.veh && u.team !== 2) l.light(u.x + Math.cos(u.dir) * 52, u.y + Math.sin(u.dir) * 52, 74, 0xfff0c0, l.day.lantern, 0.12); else if (u.team === 1) l.light(u.x, u.y - 8, 44, 0xffb0a0, l.day.lantern * 0.6, 0.04); }
+    }
+    for (const p of w.map.props) if (p.alive && p.def.id === 'lamp') l.light(p.x + 8, p.y - 28, 96, 0xffe098, 0.3 + l.day.lantern * 0.7, 0.2);
+    if (l.day.lantern) for (const p of w.map.props) if (p.alive && (p.def.spawn || p.def.id === 'house' || p.def.id === 'hq')) l.light(p.x, (p.ty + p.def.h) * TILE - 12, 60, 0xffc070, l.day.lantern * 0.8, 0.12);
+    for (const p of w.pickups) if (p.alive) l.light(p.x, p.y - 4, 30, 0xfff0b0, 0.25 + l.day.lantern * 0.4, 0.14);
+    l.finish();
+  }
+  /** Sunlight twinkling on whatever water is in view. */
+  private drawGlints(dt: number): void {
+    const v = this.cameras.main.worldView;
+    for (const g of this.glints) {
+      let t = (g.getData('t') as number) - dt;
+      if (t <= 0) { const x = v.x + Math.random() * v.width, y = v.y + Math.random() * v.height, ok = this.modern && this.world.terrainAt(x, y) === T.WATER && !this.world.propAt(x, y); t = ok ? 0.5 + Math.random() * 0.7 : 0.12; g.setPosition(ok ? x : -99, y).setData('m', t); }
+      g.setData('t', t).setAlpha(Math.sin(Math.min(1, t / (g.getData('m') as number || 1)) * Math.PI) * 0.75);
+    }
+  }
   private drawShade(): void {
     if (this.shadeNav === this.world.navVersion) return;
+    for (const c of this.casts) c.destroy();
+    this.casts = [];
+    if (this.modern) for (const p of this.world.map.props) {
+      const o = this.props[p.id];
+      if (!p.alive || !o || p.def.bridge || p.def.w * p.def.h > 1 || p.def.id === 'cage') continue;
+      // The figure itself, laid on the ground. Fences and walls only lean a little.
+      const flat = p.def.id === 'fence' || p.def.id === 'wall' || p.def.id === 'sandbag';
+      if (flat) { this.casts.push(this.add.image(o.x + 4, o.y + 5, 'atlas', o.frame.name).setOrigin(0.5, 1).setDepth(-875).setTintFill(0x0c1028).setAlpha(this.lighting.day.shadow * 0.8)); continue; }
+      this.casts.push(this.add.image(o.x + 2, o.y - 3, 'atlas', o.frame.name).setOrigin(0.5, 0.97).setDepth(-875).setTintFill(0x0c1028).setAlpha(this.lighting.day.shadow).setRotation(SHADOW_ANGLE).setScale(o.scaleX, o.scaleY * this.lighting.day.long).setFlipX(o.flipX));
+    }
     this.shadeNav = this.world.navVersion;
-    const g = this.shade.clear().fillStyle(0x10101c, 0.26);
+    const g = this.shade.clear().fillStyle(0x0c1028, this.modern ? this.lighting.day.shadow : 0.26);
     for (const p of this.world.map.props) {
       if (!p.alive || p.def.id === 'cage' || p.def.id === 'fence') continue;
+      if (this.modern && !p.def.bridge && p.def.w * p.def.h === 1) continue;
       const x = p.tx * TILE, b = (p.ty + p.def.h) * TILE, w = p.def.w * TILE, o = this.props[p.id];
       if (p.def.bridge) { if (waterDepth(this.world.map, p.tx, p.ty + 1)) g.fillRect(x, b, w, 9); continue; }
       if (NATURE.has(p.def.id) || p.def.w * p.def.h === 1) { const r = p.def.id === 'bush' || p.def.id === 'rock' ? 13 : p.def.shot === 1 && p.def.debris === 'leaf' ? 15 : 12; g.fillEllipse((o?.x ?? p.x) + 5, (o?.y ?? b) - 3, r * 2, r * 0.85); continue; }
@@ -187,11 +235,12 @@ export class MissionScene extends Phaser.Scene {
       while (this.acc >= STEP) { w.step(); this.acc -= STEP; }
       for (const e of w.events) this.onEvent(e);
       w.events.length = 0;
-      this.drawUnits(dt); this.drawShots(); this.drawBits(dt); this.drawMarks(time); this.drawProps();
+      this.drawUnits(dt); this.drawShots(); this.drawBits(dt); this.drawMarks(time); this.drawProps(); this.drawGlints(dt);
       if (this.endT && time > this.endT) { this.endT = Infinity; app.missionEnded(w); return; }
     }
     if (!this.paused && w.time > this.bubbleAt + 14 && !w.shots.length) { const p = w.players(); this.remark('idle', p[Math.floor(Math.random() * p.length)]); }
     this.camera(dt);
+    this.drawLight(this.paused ? 0 : dt);
     this.hud.update(time);
     this.frameMs = this.frameMs * 0.95 + (performance.now() - t0) * 0.05;
   }
@@ -214,6 +263,8 @@ export class MissionScene extends Phaser.Scene {
       const snow = this.world.def.biome === 'snow', vw = this.scale.width / 2, z = cam.zoom, hw = vw / z + 20, hh = this.scale.height / 2 / z + 20;
       for (const [i, o] of this.weather.entries()) {
         o.x += dt * (snow ? 10 + (i % 5) * 4 : 60 + (i % 5) * 20); o.y += dt * (snow ? 26 + (i % 7) * 5 : 4);
+        // Flakes outside the view come back at a random spot of the opposite edge, never all in one line.
+        if (Math.abs(o.x - vw) > hw + 60 || Math.abs(o.y - this.scale.height / 2) > hh + 60) o.setPosition(vw + (Math.random() * 2 - 1) * hw, this.scale.height / 2 + (Math.random() * 2 - 1) * hh);
         if (o.x > vw + hw) o.x = vw - hw; if (o.x < vw - hw) o.x = vw + hw; if (o.y > this.scale.height / 2 + hh) o.y = this.scale.height / 2 - hh; if (o.y < this.scale.height / 2 - hh) o.y = this.scale.height / 2 + hh;
       }
     }
@@ -223,6 +274,7 @@ export class MissionScene extends Phaser.Scene {
     const veh = !!u.def.veh, gun = veh ? this.turretFrame(u) : WEAPONS[u.weapon]!.spriteId;
     const v: View = {
       body: this.add.image(u.x, u.y, 'atlas', veh ? u.def.sprite : `${u.def.sprite}_0_0`).setOrigin(0.5, veh ? 0.5 : 0.86), gun: u.def.id === 'prisoner' ? null : this.add.image(u.x, u.y, 'atlas', gun).setOrigin(0.3, 0.5),
+      cast: veh ? null : this.add.image(u.x, u.y, 'atlas', `${u.def.sprite}_0_0`).setOrigin(0.5, 0.88).setDepth(-701).setTintFill(0x0c1028).setRotation(SHADOW_ANGLE).setVisible(false),
       shadow: this.add.image(u.x, u.y, 'atlas', veh ? 'shadow_big' : 'shadow').setDepth(-700), ring: null, rank: null, step: 0, die: 0, depth: 0, hop: 0, kick: 1, stage: 0,
     };
     if (u.soldierId) {
@@ -240,7 +292,7 @@ export class MissionScene extends Phaser.Scene {
       if (!u.alive) { if (v) this.dying(u, v, dt); continue; }
       v ??= this.makeView(u);
       const show = !u.inside;
-      v.body.setVisible(show); v.gun?.setVisible(show); v.shadow.setVisible(show); v.ring?.setVisible(sel.has(u.id)); v.rank?.setVisible(show);
+      v.body.setVisible(show); v.gun?.setVisible(show); v.shadow.setVisible(show); v.cast?.setVisible(show && this.modern); v.ring?.setVisible(sel.has(u.id)); v.rank?.setVisible(show);
       if (u.inside) { v.ring?.setPosition(u.x, u.y).setScale(1.9).setTint(0x80ff80); continue; }
       if (u.def.veh) {
         v.body.setFrame(`${u.def.sprite}${u.team === 1 ? '' : '_p'}`).setPosition(u.x, u.y).setRotation(u.dir).setDepth(u.y + 6); v.shadow.setPosition(u.x + 2, u.y + 5).setRotation(u.dir).setScale(u.def.id === 'gun' ? 0.5 : 0.95);
@@ -259,7 +311,8 @@ export class MissionScene extends Phaser.Scene {
       const kick = u.cool > 0 && u.firing ? -1.5 : 0;
       v.gun?.setFrame(WEAPONS[u.weapon]!.spriteId).setFlipY(Math.abs(u.aim) > Math.PI / 2 && Math.cos(u.aim) < 0).setRotation(u.aim).setPosition(u.x + Math.cos(u.aim) * (4 + kick), y - 9 + Math.sin(u.aim) * 3).setDepth(u.y + (tower ? 14 : 0) + (d >= 3 ? -0.5 : 0.5));
       v.gun?.setVisible(!swim);
-      v.shadow.setPosition(u.x, u.y).setVisible(!tower && !wade);
+      v.shadow.setPosition(u.x, u.y).setVisible(!tower && !wade).setAlpha(this.modern ? 0.6 : 1);
+      v.cast?.setVisible(this.modern && !tower && !wade).setFrame(v.body.frame.name).setFlipX(flip).setPosition(u.x + 1, u.y).setAlpha(this.lighting.day.shadow).setScale(1, this.lighting.day.long);
       v.ring?.setPosition(u.x, u.y).setScale(1).setTint(u.hp > 60 ? 0x80ff80 : u.hp > 30 ? 0xffe060 : 0xff6050);
       v.rank?.setPosition(u.x, u.y - 25).setDepth(u.y + 1);
       if (u.moving && f % 2 && Math.floor(v.step - dt * 10) % 4 !== f) { this.snd(wade ? 'splash' : 'step', u.x, u.y, u.team === 0 ? 1 : 0.4); if (w.def.biome === 'snow' && Math.random() < 0.4) this.decals.drawFrame('atlas', 'dot', u.x - 1 + (f === 1 ? 2 : -2), u.y - 1, 0.25, 0x8098b0); if (wade) this.anim('splash', 3, u.x, u.y, 80); }
@@ -268,7 +321,7 @@ export class MissionScene extends Phaser.Scene {
   private dying(u: Unit, v: View, dt: number): void {
     if (v.die < 0) return;
     v.gun?.destroy(); v.gun = null; v.ring?.destroy(); v.ring = null; v.rank?.destroy(); v.rank = null;
-    v.shadow.setVisible(false);
+    v.shadow.setVisible(false); v.cast?.destroy(); v.cast = null;
     if (u.def.veh) { if (u.def.id !== 'gun') { v.body.setFrame('wreck').setDepth(-600).setTint(0xffffff); this.stamp('wreck', u.x, u.y, 1); } v.body.setVisible(false); v.die = -1; return; }
     v.die += dt;
     const k = Math.min(1, v.die / 0.4);
@@ -395,6 +448,7 @@ export class MissionScene extends Phaser.Scene {
         this.snd(d.soundId, e.x, e.y, u?.team === 1 ? 0.65 : 0.9);
         if (d.projectileType === 'flame') break;
         if (d.id !== 'ssmg') this.bit('muzzle', e.x + Math.cos(a) * 12, e.y - 9 - (u && u.tower >= 0 ? 23 : 0) + Math.sin(a) * 9, { life: 0.06, fade: false });
+        if (d.id !== 'ssmg') this.lighting.flash(e.x + Math.cos(a) * 14, e.y - 9, d.projectileType === 'rocket' ? 130 : 74, 0xffc870, 0.75, d.projectileType === 'rocket' ? 0.22 : 0.08);
         for (const b of this.bits) if (b.on && b.life === 0.06) b.o.setRotation(a);
         if (d.projectileType === 'bullet' && Math.random() < 0.6) this.bit('shell', e.x - Math.cos(a) * 8, e.y, { z: 10, vz: 60, g: 300, vx: -Math.sin(a) * 30 + Math.random() * 10, vy: Math.cos(a) * 12, life: 1, spin: 14, fade: false, stain: 'shell' });
         if (d.projectileType === 'rocket') { for (let i = 0; i < 5; i++) this.puff(e.x - Math.cos(a) * 20, e.y - 8 - Math.sin(a) * 20, 'puff', 0.8); if (d.id === 'cannon') this.shake(30, e.x, e.y); }
@@ -419,6 +473,8 @@ export class MissionScene extends Phaser.Scene {
         const r = e.n!;
         this.snd('boom', e.x, e.y, Math.min(1, r / 60)); this.shake(r, e.x, e.y);
         this.anim('boom', 7, e.x, e.y - 8, 62, r / 44);
+        this.lighting.flash(e.x, e.y - 8, r * 4.4, 0xffb060, 1, 0.55); this.lighting.flash(e.x, e.y - 8, r * 1.6, 0xfff0c8, 0.8, 0.16);
+        for (let i = 0; i < 14; i++) { const q = Math.random() * 6.28, s = 60 + Math.random() * 130; this.bit('spark', e.x, e.y, { z: 8, vz: 70 + Math.random() * 120, g: 240, vx: Math.cos(q) * s, vy: Math.sin(q) * s * 0.6, life: 0.5 + Math.random() * 0.6 }); }
         if (w.terrainAt(e.x, e.y) === T.WATER) { for (let i = 0; i < 4; i++) this.anim('splash', 3, e.x + (i - 1.5) * 12, e.y, 110, 2); } else { this.stamp('crater', e.x, e.y, 0.85); for (let i = 0; i < 9; i++) this.debris('sand', e.x, e.y, 1); }
         for (let i = 0; i < 8; i++) this.bit('puff', e.x + (Math.random() - 0.5) * r, e.y + (Math.random() - 0.5) * r * 0.7, { vz: 16 + Math.random() * 18, life: 0.9 + Math.random() * 0.9, grow: 1.4, z: 6 });
         this.remark('boom', this.world.players()[0], 0.12);
