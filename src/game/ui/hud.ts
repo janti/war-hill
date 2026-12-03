@@ -61,7 +61,7 @@ export class Hud {
     for (const k of SPECIALS) { this.set(`n_${k}`, String(w.specials[k])); this.cls(`sp_${k}`, `${w.special === k ? 'on' : ''}${w.specials[k] ? '' : ' none'}`); }
     const me = this.s.sel().map((id) => w.unit(id)!);
     const gun = w.pickups.find((p) => p.alive && p.type.startsWith('weapon:') && me.some((u) => Math.hypot(u.x - p.x, u.y - p.y) < 34)), veh = w.units.find((v) => v.def.veh && v.alive && v.team !== 1 && me.some((u) => !u.inside && Math.hypot(u.x - v.x, u.y - v.y) < 70));
-    this.set('hint', me.length && me.every((u) => !u.inside && w.depth(u) === 2) ? 'No shooting while swimming' : me.some((u) => u.inside) ? 'F: get out' : gun ? `F: take ${WEAPONS[gun.type.slice(7)]!.displayName}` : veh ? `F: use ${veh.def.name.toLowerCase()}` : `Both mouse buttons: ${WEAPONS[w.special]!.displayName.toLowerCase()}${w.specials[w.special] ? '' : ' (none left, T changes)'}`);
+    this.set('hint', me.length && me.every((u) => !u.inside && w.depth(u) === 2) ? 'No shooting while swimming' : this.s.free ? 'Space: back to the squad' : me.some((u) => u.inside) ? 'F: get out' : gun ? `F: take ${WEAPONS[gun.type.slice(7)]!.displayName}` : veh ? `F: use ${veh.def.name.toLowerCase()}` : `Both mouse buttons: ${WEAPONS[w.special]!.displayName.toLowerCase()}${w.specials[w.special] ? '' : ' (none left, T changes)'}`);
     if (now >= this.mapAt) { this.mapAt = now + 180; this.drawMap(now); }
   }
   private drawMap(now: number): void {

@@ -155,6 +155,29 @@ test('save slots, export and import', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the camera follows the squad again after looking around', async ({ page }) => {
+  await begin(page);
+  await wh(page, 'w.units.filter(u => u.team === 1).forEach(u => { u.ai.thinkAt = 1e9; })');
+  // At the map edge the first key press must move the view at once.
+  await page.mouse.move(5, 700);
+  await page.waitForTimeout(1200);
+  const left = await wh<number>(page, 'wh.mission.cameras.main.worldView.x');
+  await page.keyboard.down('d');
+  await page.waitForTimeout(300);
+  await page.keyboard.up('d');
+  expect(await wh<number>(page, 'wh.mission.cameras.main.worldView.x')).toBeGreaterThan(left + 30);
+  await page.keyboard.down('w');
+  await page.waitForTimeout(250);
+  await page.keyboard.up('w');
+  expect(await wh(page, 'wh.mission.free')).toBe(true);
+  await expect(page.locator('#hud [data-k=hint]')).toHaveText('Space: back to the squad');
+  const start = await wh<number>(page, 'w.players()[0].x');
+  for (let i = 0; i < 6; i++) { await page.mouse.click(1190, 330); await page.waitForTimeout(1300); }
+  expect(await wh<number>(page, 'w.players()[0].x')).toBeGreaterThan(start + 200);
+  expect(await wh(page, 'wh.mission.free')).toBe(false);
+  expect(await wh(page, '(() => { const v = wh.mission.cameras.main.worldView, u = w.players()[0]; return u.x > v.x + 20 && u.x < v.right - 20 && u.y > v.y && u.y < v.bottom; })()')).toBe(true);
+});
+
 test('X and G are separate weapons', async ({ page }) => {
   await begin(page);
   await wh(page, '(() => { w.specials.rocket = 1; w.specials.grenade = 2; w.special = "rocket"; w.units.filter(u => u.team === 1).forEach(u => { u.x = 20; u.y = 20; }); })()');

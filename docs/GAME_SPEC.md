@@ -17,7 +17,7 @@ Ranks: Recruit, Private, PFC, Corporal, Sergeant, Staff Sergeant, Lieutenant, Ca
 Difficulty changes reactions and ammo, never enemy health.
 
 ## Controls
-LMB move, RMB (hold) fire, both or Shift+RMB fire the selected special, X rocket, G grenade, C launcher, V smoke, B mine. The selection changes only with T or a HUD click, never by itself, 1-5 select, Q all, E swap weapon, T cycle special, R reload, F interact/vehicle, Space centre, WASD camera, wheel zoom, Esc pause.
+LMB move, RMB (hold) fire, both or Shift+RMB fire the selected special, X rocket, G grenade, C launcher, V smoke, B mine. The selection changes only with T or a HUD click, never by itself, 1-5 select, Q all, E swap weapon, T cycle special, R reload, F interact/vehicle, Space centre (WASD frees the camera; it follows again by itself when the walking squad nears the edge), WASD camera, wheel zoom, Esc pause.
 
 ## Weapons (data/weapons.ts)
 SMG, assault rifle, shotgun, LMG, sniper, pistol, suppressed SMG, rocket launcher, grenade launcher, flamethrower, hand grenade, smoke grenade, mine, mounted MG. Heavy ammo limited, standard plentiful. Explosions hurt friends.

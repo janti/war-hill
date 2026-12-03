@@ -29,7 +29,7 @@ export class MissionScene extends Phaser.Scene {
   private views = new Map<number, View>(); private props: (Img | null)[] = []; private bits: Bit[] = []; private bodies: Unit[] = []; private shotPool: Img[] = []; private patchPool: Img[] = []; private minePool: Img[] = []; private pickupViews: Img[] = [];
   private decals!: Phaser.GameObjects.RenderTexture; private marks: Img[] = []; private zones!: Phaser.GameObjects.Graphics; private lines!: Phaser.GameObjects.Graphics; private tracers: { a: GameEvent; t: number }[] = [];
   private acc = 0; private left = false; private right = false; private combo = false; private leftAt = -1; private orderAt = 0; private mx = 0; private my = 0; private keys: Record<string, boolean> = {};
-  private free = false; private cx = 0; private cy = 0; private endT = 0; private queued: { kind: string; x: number; y: number } | null = null; private bubbleAt = 0; private bubbles: { el: Phaser.GameObjects.Text; id: number; t: number }[] = []; private data0!: MissionData; private weather: Img[] = [];
+  /** True while the player looks around with the keys. */ free = false; private pannedAt = 0; private cx = 0; private cy = 0; private endT = 0; private queued: { kind: string; x: number; y: number } | null = null; private bubbleAt = 0; private bubbles: { el: Phaser.GameObjects.Text; id: number; t: number }[] = []; private data0!: MissionData; private weather: Img[] = [];
   private orderMark!: Img; private shade!: Phaser.GameObjects.Graphics; private shadeNav = -1; private clean: (() => void)[] = []; frameMs = 0;
 
   constructor() { super('mission'); }
@@ -175,7 +175,7 @@ export class MissionScene extends Phaser.Scene {
     w.setFire(this.sel(), c.x, c.y, this.right && !this.combo);
     if (!this.right) for (const id of this.sel()) { const u = w.unit(id)!; if (u.inside) w.body(u).aim = Math.atan2(c.y - u.y, c.x - u.x); }
     const kx = (this.keys.KeyD || this.keys.ArrowRight ? 1 : 0) - (this.keys.KeyA || this.keys.ArrowLeft ? 1 : 0), ky = (this.keys.KeyS || this.keys.ArrowDown ? 1 : 0) - (this.keys.KeyW || this.keys.ArrowUp ? 1 : 0);
-    if (kx || ky) { this.free = true; this.cx += kx * dt * 380; this.cy += ky * dt * 380; }
+    if (kx || ky) { this.free = true; this.pannedAt = now; this.cx += kx * dt * 380; this.cy += ky * dt * 380; }
   }
 
   // --- frame ------------------------------------------------------------------------------------
@@ -197,11 +197,18 @@ export class MissionScene extends Phaser.Scene {
   }
   private camera(dt: number): void {
     const cam = this.cameras.main, p = this.sel().map((id) => this.world.unit(id)!), W = this.world.map.w * TILE, H = this.world.map.h * TILE;
+    // Looking around must never leave a walking squad behind: near the edge the camera takes over again.
+    if (this.free && this.time.now - this.pannedAt > 700 && p.length) {
+      const v = cam.worldView, x = p.reduce((s, u) => s + u.x, 0) / p.length, y = p.reduce((s, u) => s + u.y, 0) / p.length;
+      if (p.some((u) => this.world.body(u).moving) && (Math.abs(x - v.centerX) > v.width * 0.3 || Math.abs(y - v.centerY) > v.height * 0.27)) this.free = false;
+    }
     if (!this.free && p.length) {
       const z = cam.zoom, x = p.reduce((s, u) => s + u.x, 0) / p.length + ((this.mx - this.scale.width / 2) / z) * 0.3, y = p.reduce((s, u) => s + u.y, 0) / p.length + ((this.my - this.scale.height / 2) / z) * 0.3, k = 1 - Math.exp(-dt * 5);
       this.cx += (x - this.cx) * k; this.cy += (y - this.cy) * k;
     }
-    this.cx = Phaser.Math.Clamp(this.cx, 0, W); this.cy = Phaser.Math.Clamp(this.cy, 0, H);
+    // Stay where the view can really be, otherwise the keys seem dead at the edge of the map.
+    const hw = Math.min(W / 2, this.scale.width / cam.zoom / 2), hh = Math.min(H / 2, this.scale.height / cam.zoom / 2);
+    this.cx = Phaser.Math.Clamp(this.cx, hw, W - hw); this.cy = Phaser.Math.Clamp(this.cy, hh, Math.max(hh, H + 40 - hh));
     cam.centerOn(this.cx, this.cy);
     if (this.weather.length) {
       const snow = this.world.def.biome === 'snow', vw = this.scale.width / 2, z = cam.zoom, hw = vw / z + 20, hh = this.scale.height / 2 / z + 20;
