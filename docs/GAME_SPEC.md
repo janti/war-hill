@@ -41,6 +41,9 @@ Shores, paths and fields curve (3x3 spline blend in rendering/terrain.ts) with b
 ## Light (rendering/lighting.ts)
 Pixel art at the same resolution as before, finished by one pass in the asset script (light from the upper left, coloured outlines, cool shade, dithering). Missions get a multiplied light map (ambient colour by campaign mood, snow always cold), lights from shots, fire, explosions, lamps, headlights and lanterns at night, silhouette shadows, cloud shadows and water glints. Setting "Dynamic light and shadows" turns it off. Purely visual: the simulation knows nothing about darkness. Keep it characterful: no high-resolution art, no blur.
 
+## Backdrops (rendering/backdrops.ts)
+Station and title are painted once at 480 x 270 with ordered dithering: cloud banks lit by the horizon, hazy ridges, shaded terraces and dry-stone walls, puddles in rain. The station light stands behind the hill, so shadows fall towards the viewer; sun rays, mist and lamp reflections follow the mood. The title has searchlights, gun flashes, embers and a folded, bullet-torn cloth.
+
 ## Mood
 Slightly dark, cool and desaturated world (src/game/rendering/grade.ts) with a vignette; soldiers, effects and graves keep full colour for readability.
 

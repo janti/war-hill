@@ -2,12 +2,14 @@ import Phaser from 'phaser';
 import { audio } from '../audio/audio.ts';
 import { fallen, rankName } from '../campaign.ts';
 import { graveFrame, graveSlots, hasCandle, TERRACES } from '../graves.ts';
-import { lightTextures } from '../rendering/lighting.ts';
-import { grade } from '../rendering/grade.ts';
+import { paintStation } from '../rendering/backdrops.ts';
+import { DAYLIGHT, lightTextures } from '../rendering/lighting.ts';
 import { Rng } from '../sim/rng.ts';
 import { app } from '../ui/app.ts';
 
 const VW = 480, VH = 270, RAIL = 216, STOP = 400, SEATS = 9, CROWD = 36, BENCHES = [214, 296, 378] as const;
+/** Sun and moon stand behind the hill, so shadows fall towards the viewer and to the left or right of the light. */
+const TOWARDS = 2.45;
 type Img = Phaser.GameObjects.Image;
 type Mood = 'stand' | 'walk' | 'yawn' | 'scratch' | 'coffee' | 'helmet' | 'look' | 'stumble' | 'push' | 'aside' | 'sit' | 'sleep';
 interface Recruit { s: Img; sh: Img; bag: Img | null; civ: number; x: number; y: number; hx: number; hy: number; mood: Mood; t: number; seat: boolean; flip: boolean; gone: boolean }
@@ -32,15 +34,15 @@ export class HillScene extends Phaser.Scene {
   private sway: { o: Img; p: number; k: number }[] = []; private clouds: Img[] = []; private birds: Img[] = []; private weather: Img[] = []; private steam: { o: Img; t: number; max: number }[] = [];
   private master!: Img; private flag!: Img; private label!: Phaser.GameObjects.Text; private board!: Phaser.GameObjects.Text; private veil!: Phaser.GameObjects.Rectangle;
   private bg!: Img; private sun!: Img; private digger!: Img; private shovel!: Img; private dig = { x: 200, y: 119, tx: 260, ty: 119, t: 3, work: 0 }; private jobs: { x: number; y: number }[] = [];
-  private rng = new Rng(7); private shown = -1; private masterT = 4; private masterF = 0; private mood = -1; private lamps: Img[] = []; private halos: Img[] = []; private sunGlow!: Img; private headlight!: Img;
+  private rng = new Rng(7); private shown = -1; private masterT = 4; private masterF = 0; private mood = -1; private lamps: Img[] = []; private mist!: Phaser.GameObjects.TileSprite; private rays: Phaser.GameObjects.Triangle[] = []; private shine: Img[] = []; private casts: { c: Img; k: number }[] = []; private masterCast: Img | null = null; private halos: Img[] = []; private sunGlow!: Img; private headlight!: Img;
 
   constructor() { super('hill'); }
   create(): void {
-    this.crowd = []; this.train = null; this.graves = new Map(); this.candles = new Map(); this.sway = []; this.clouds = []; this.birds = []; this.weather = []; this.steam = []; this.jobs = []; this.shown = -1; this.mood = -1;
+    this.crowd = []; this.train = null; this.graves = new Map(); this.candles = new Map(); this.sway = []; this.clouds = []; this.birds = []; this.weather = []; this.steam = []; this.jobs = []; this.casts = []; this.shown = -1; this.mood = -1;
     const img = (f: string, x: number, y: number): Img => this.add.image(Math.round(x), Math.round(y), 'atlas', f).setOrigin(0.5, 1).setDepth(y);
     this.bg = this.add.image(0, 0, '__DEFAULT').setOrigin(0).setDepth(-100);
     this.sun = this.add.image(300, 38, 'atlas', 'sun').setDepth(-99);
-    for (let i = 0; i < 6; i++) this.clouds.push(this.add.image(i * 105 + 10, 12 + ((i * 37) % 42), 'atlas', `cloud${i % 3}`).setDepth(-98 + i).setScale(0.6 + (i % 3) * 0.25).setAlpha(0.85));
+    for (let i = 0; i < 3; i++) this.clouds.push(this.add.image(i * 190 + 30, 12 + ((i * 37) % 42), 'atlas', `cloud${i % 3}`).setDepth(-98 + i).setScale(0.6 + (i % 3) * 0.25).setAlpha(0.5));
     for (let i = 0; i < 3; i++) this.birds.push(this.add.image(190 + i * 14, 40 + (i % 2) * 6, 'atlas', 'bird0').setDepth(-80));
     img('belltower', 232, 94);
     this.flag = img('flag0', 336, 92).setScale(0.75);
@@ -63,6 +65,11 @@ export class HillScene extends Phaser.Scene {
     this.halos = [[188, 181, 34], [444, 181, 34], [24, 206, 18], [80, 206, 18], [232, 62, 14]].map(([x, y, r]) => glow(x!, y!, r!, 0xffc870));
     this.sunGlow = glow(300, 38, 72, 0xffd8a0).setDepth(-97); this.headlight = glow(-99, 0, 46, 0xfff0c0).setVisible(false);
     this.veil = this.add.rectangle(0, 0, VW, VH, 0, 0).setOrigin(0).setDepth(700);
+    // Everything that stands casts its own shape; mist and sun rays depend on the mood.
+    for (const o of this.children.list.slice() as Img[]) if (o.type === 'Image' && /^(bigtree|belltower|platlamp|board|bench|master)/.test(o.frame.name)) { const c = this.cast(o); if (o === this.master) this.masterCast = c; }
+    this.mist = this.add.tileSprite(0, 168, VW, 54, 'cloudshade').setOrigin(0).setDepth(206).setTintFill(0xd0dcf0).setTileScale(1.4, 0.5);
+    this.rays = [0, 1, 2, 3].map((i) => this.add.triangle(300, 38, 0, 0, -16 - i * 5, 230, 18 + i * 4, 230, 0xfff0c8).setOrigin(0).setRotation([0.75, 0.3, -0.2, -0.62][i]!).setBlendMode(Phaser.BlendModes.ADD).setDepth(600));
+    this.shine = [188, 444].map((x) => this.add.image(x, 246, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc870).setScale(0.2, 0.46).setDepth(222));
     this.syncGraves(true);
     this.syncQueue(true);
     const fit = (): void => {
@@ -76,11 +83,18 @@ export class HillScene extends Phaser.Scene {
     audio.setSong('hill');
   }
 
+  /** The shadow follows strength and length of the mood, see update(). */
+  private cast(o: Img, k = 1): Img {
+    const c = this.add.image(o.x + 1, o.y - 1, 'atlas', o.frame.name).setOrigin(0.5, 0.97).setTintFill(0x0c1028).setRotation(TOWARDS).setScale(o.scaleX, o.scaleY * 0.55).setFlipX(o.flipX).setDepth(Math.min(o.depth - 1.5, 225));
+    this.casts.push({ c, k });
+    o.once('destroy', () => { c.destroy(); this.casts = this.casts.filter((q) => q.c !== c); });
+    return c;
+  }
   private syncMood(): void {
     const n = moodFor(app.campaign?.mission ?? 0), m = MOODS[n]!;
     if (n === this.mood) return;
     this.mood = n;
-    if (!this.textures.exists(`hillbg${n}`)) this.textures.addCanvas(`hillbg${n}`, this.paint(m));
+    if (!this.textures.exists(`hillbg${n}`)) this.textures.addCanvas(`hillbg${n}`, paintStation(m));
     this.bg.setTexture(`hillbg${n}`);
     this.sun.setVisible(m.sun !== null).setTint(m.sun ?? 0xffffff);
     this.veil.setFillStyle(m.veil, m.alpha);
@@ -92,50 +106,6 @@ export class HillScene extends Phaser.Scene {
     for (const l of this.lamps) l.setDepth(m.night ? 715 : 226);
     this.board.setDepth(m.night ? 716 : 227);
     for (const [id, c] of this.candles) c.setDepth(m.night ? 720 : this.graves.get(id)!.depth + 0.5);
-  }
-  private paint(m: MoodDef): HTMLCanvasElement {
-    const cv = document.createElement('canvas');
-    cv.width = VW; cv.height = VH;
-    const g = cv.getContext('2d')!, r = new Rng(12), snow = m.weather === 'snow', px = (x: number, y: number, c: string, w = 1, h = 1): void => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-    for (let y = 0; y < 220; y++) for (let x = 0; x < VW; x++) { const v = Math.min(m.sky.length - 1, y / 24 + ((x + y) % 2) * 0.35 + ((x * 3 + y * 5) % 4) * 0.08); px(x, y, m.sky[Math.floor(v)]!); }
-    if (m.night) for (let i = 0; i < 90; i++) px(r.int(0, VW), r.int(0, 100), r.chance(0.3) ? '#ffffff' : '#a8b4d0');
-    for (let x = 0; x < VW; x++) {
-      px(x, 126 + Math.sin(x / 34) * 11 + Math.sin(x / 11) * 3, snow ? '#b4c4d4' : '#7c9ca4', 1, 110);
-      px(x, 152 + Math.sin(x / 47 + 2) * 12, snow ? '#ccd8e4' : '#64887c', 1, 80);
-    }
-    const grass = snow ? ['#ffffff', '#eef4fa', '#dce6f0', '#c8d6e6'] : ['#a8cc64', '#88b850', '#78a848', '#68983f'];
-    for (const t of TERRACES) {
-      for (let x = t.x0; x < t.x1; x++) for (let y = t.top; y < t.wall; y++) {
-        // Rounded ends so the terraces read as a hillside, not as a staircase.
-        const e = Math.min(x - t.x0, t.x1 === VW ? 99 : t.x1 - 1 - x);
-        if (e < 12 && y - t.top < 12 - Math.sqrt(144 - (12 - e) ** 2)) continue;
-        const n = r.next() + Math.sin(x / 23 + y / 7) * 0.2;
-        px(x, y, y - t.top < 2 ? grass[0]! : n > 0.85 ? grass[1]! : n < 0.2 ? grass[3]! : grass[2]!);
-      }
-      // Dry-stone retaining wall.
-      for (let x = t.x0 - 2; x < t.x1 + 2;) {
-        const w = r.int(5, 9);
-        px(x, t.wall - 1, r.pick(['#a8a498', '#989488', '#b4b0a4']), w, 6); px(x, t.wall - 1, snow ? '#ffffff' : '#c8c4b4', w, snow ? 2 : 1); px(x + w - 1, t.wall, '#68645c', 1, 5); px(x, t.wall + 4, '#68645c', w, 1);
-        x += w;
-      }
-    }
-    // A worn path winds from stair to stair, from the bell tower down to the platform.
-    TERRACES.forEach((t, i) => {
-      const from = i ? TERRACES[i - 1]!.stairs : 232, y = t.top + 8, dirt = (): string => (snow ? r.pick(['#c4c8c8', '#b4b8b8']) : r.chance(0.2) ? '#a89870' : '#c0ac80');
-      for (let x = Math.min(from, t.stairs) - 4; x < Math.max(from, t.stairs) + 4; x++) px(x, y + Math.round(Math.sin(x / 9)), dirt(), 1, 4);
-      for (let yy = y; yy < t.wall; yy++) px(t.stairs - 4, yy, dirt(), 8, 1);
-      for (let k = 0; k < 4; k++) { px(t.stairs - 6, t.wall - 2 + k * 2, '#d0ccc0', 12, 1); px(t.stairs - 6, t.wall - 1 + k * 2, '#807c74', 12, 1); }
-    });
-    // Track bed, rails and platform.
-    for (let y = 205; y < 220; y++) for (let x = 0; x < VW; x++) px(x, y, r.pick(['#6c645c', '#7c746a', '#5c564e', '#746c62']));
-    for (let x = 0; x < VW; x += 9) px(x, 208, '#4c3828', 5, 9);
-    for (const y of [209, 215]) { px(0, y, '#b8bcc0', VW, 1); px(0, y + 1, '#585c60', VW, 1); }
-    for (let y = 219; y < VH; y++) for (let x = 0; x < VW; x++) { const row = Math.floor((y - 224) / 11), seam = y >= 224 && ((y - 224) % 11 === 0 || (x + row * 13) % 26 === 0); px(x, y, y < 221 ? '#d8d0bc' : y < 224 ? '#d8b048' : seam ? '#847c70' : r.chance(0.08) ? '#948c80' : '#a49c8e'); }
-    if (snow) for (let i = 0; i < 260; i++) px(r.int(0, VW), r.int(224, 268), '#eef4fa', r.int(2, 9), 1);
-    const im = g.getImageData(0, 0, VW, VH), d = im.data;
-    for (let i = 0; i < d.length; i += 4) { const c = grade((d[i]! << 16) | (d[i + 1]! << 8) | d[i + 2]!); d[i] = c >> 16; d[i + 1] = (c >> 8) & 255; d[i + 2] = c & 255; }
-    g.putImageData(im, 0, 0);
-    return cv;
   }
 
   /** One image per dead soldier, keyed by the persistent soldier id. */
@@ -150,6 +120,7 @@ export class HillScene extends Phaser.Scene {
         .on('pointerover', () => { g.setTint(0xfff0a0); this.label.setText(`${s.name}\n${rankName(s)}`).setPosition(g.x, g.y - g.height - 2).setVisible(true); })
         .on('pointerout', () => { g.clearTint(); this.label.setVisible(false); });
       this.graves.set(s.id, g);
+      this.cast(g, 0.8).setScale(1, 0.34);
       if (hasCandle(s)) this.candles.set(s.id, this.add.image(Math.round(p.x) + 7, Math.round(p.y) + 1, 'atlas', 'candle0').setOrigin(0.5, 1).setDepth(MOODS[this.mood]?.night ? 720 : p.y + 0.5));
       if (!first || app.freshGraves.has(s.id)) {
         g.setScale(1, 0);
@@ -180,7 +151,7 @@ export class HillScene extends Phaser.Scene {
     while (this.crowd.length < visible) {
       const i = this.crowd.length, p = this.place(i), civ = this.rng.int(0, 7), x = first ? p.x : -14 - (i % 6) * 12, y = first ? p.y : 246;
       this.crowd.push({
-        s: this.add.image(x, y, 'atlas', `civ${civ}_0_0`).setOrigin(0.5, 1), sh: this.add.image(x, y, 'atlas', 'shadow').setScale(0.8), bag: !p.seat && i % 3 === 0 ? this.add.image(x, y, 'atlas', `bag${civ % 2}`).setOrigin(0.5, 1) : null,
+        s: this.add.image(x, y, 'atlas', `civ${civ}_0_0`).setOrigin(0.5, 1), sh: this.add.image(x, y, 'atlas', `civ${civ}_0_0`).setOrigin(0.5, 0.94).setTintFill(0x0c1028).setRotation(TOWARDS).setScale(1, 0.5), bag: !p.seat && i % 3 === 0 ? this.add.image(x, y, 'atlas', `bag${civ % 2}`).setOrigin(0.5, 1) : null,
         civ, x, y, hx: p.x, hy: p.y, mood: 'stand', t: this.rng.range(0.5, 7), seat: p.seat, flip: this.rng.chance(0.5), gone: false,
       });
     }
@@ -242,6 +213,13 @@ export class HillScene extends Phaser.Scene {
     for (const [i, b] of this.birds.entries()) { b.x += dt * 14; b.y += Math.sin(t * 2 + i) * 0.06; b.setFrame(`bird${Math.floor(t * 5 + i) % 2}`); if (b.x > VW + 300) b.x = -30 - i * 14; }
     for (const s of this.sway) s.o.rotation = Math.sin(t * 1.7 + s.p) * s.k * (0.6 + 0.4 * Math.sin(t * 0.4));
     this.flag.setFrame(`flag${Math.floor(t * 5) % 3}`);
+    const day = DAYLIGHT[this.mood]!, sunny = this.mood === 0 || this.mood === 2 || this.mood === 6;
+    for (const { c, k } of this.casts) c.setVisible(app.settings.modern).setAlpha(day.shadow * k);
+    for (const q of this.crowd) q.sh.setAlpha(app.settings.modern ? day.shadow : 0.15);
+    this.masterCast?.setFrame(this.master.frame.name);
+    this.mist.setVisible(app.settings.modern && !!this.mood && this.mood !== 2).setAlpha(this.mood === 5 ? 0.3 : 0.24).setTilePosition(t * 4, 0);
+    for (const [i, r] of this.rays.entries()) r.setVisible(app.settings.modern && sunny).setAlpha(0.045 + Math.sin(t * 0.35 + i * 1.8) * 0.025);
+    for (const s of this.shine) s.setVisible(app.settings.modern).setAlpha(this.mood === 5 ? 0.42 : this.mood === 1 || this.mood === 4 ? 0.32 : 0.05);
     const dusk = this.mood === 5 ? 1 : this.mood === 4 ? 0.65 : this.mood === 1 || this.mood === 3 ? 0.35 : 0.22, lit = app.settings.modern;
     for (const [i, h] of this.halos.entries()) h.setVisible(lit).setAlpha(dusk * (0.55 + Math.sin(t * 9 + i * 4) * 0.03));
     this.sunGlow.setVisible(lit && this.sun.visible).setTint(this.sun.tintTopLeft).setAlpha(0.42);
@@ -279,7 +257,7 @@ export class HillScene extends Phaser.Scene {
       case 'sleep': frame = `civ${q.civ}_sit`; rot = Math.sin(t * 1.2 + q.hx) * 0.07 + 0.12; break;
       case 'stand': frame = `civ${q.civ}_${Math.floor(q.hx) % 3 ? 0 : 2}_0`; break;
     }
-    q.s.setFrame(frame).setFlipX(flip).setPosition(x, y).setRotation(rot).setDepth(y + 0.2); q.sh.setPosition(x, y).setDepth(y - 1);
+    q.s.setFrame(frame).setFlipX(flip).setPosition(x, y).setRotation(rot).setDepth(y + 0.2); q.sh.setFrame(frame).setFlipX(flip).setPosition(x, y).setDepth(y - 1);
     q.bag?.setPosition(q.x + 10, q.y + 1).setDepth(q.y + 0.3);
   }
 }
