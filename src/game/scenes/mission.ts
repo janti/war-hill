@@ -301,7 +301,7 @@ export class MissionScene extends Phaser.Scene {
         if (u.hp < u.maxHp * 0.4 && Math.random() < 0.15) this.puff(u.x, u.y - 6, 'puff', 0.8);
         continue;
       }
-      const tower = u.tower >= 0 ? 23 : 0, [d, flip] = facing(u.aim), depth = w.depth(u), wade = depth > 0, sink = [0, 3, 11][depth]!, swim = depth === 2;
+      const tower = u.tower >= 0 ? 23 : 0, [d, flip] = facing(u.aim), water = w.depth(u), hole = w.cover(u), depth = Math.max(water, hole), wade = depth > 0, sink = water ? [0, 3, 11][water]! : [0, 5, 12][hole]!, swim = water === 2;
       if (u.moving) v.step += dt * w.speedOf(u) * 0.15; else v.step = 0;
       const f = Math.floor(v.step) % 4, y = u.y - tower;
       v.body.setFrame(`${u.def.sprite}_${d}_${f}`).setFlipX(flip).setPosition(u.x, y + sink + (swim ? Math.sin(w.time * 4 + u.id) : 0)).setDepth(u.y + (tower ? 6 : 0)).setTint(u.burn > 0.2 && Math.random() < 0.5 ? 0xff9040 : 0xffffff);
@@ -310,7 +310,7 @@ export class MissionScene extends Phaser.Scene {
       if (swim && Math.random() < dt * 2.5) this.anim('splash', 3, u.x, u.y, 130);
       const kick = u.cool > 0 && u.firing ? -1.5 : 0;
       v.gun?.setFrame(WEAPONS[u.weapon]!.spriteId).setFlipY(Math.abs(u.aim) > Math.PI / 2 && Math.cos(u.aim) < 0).setRotation(u.aim).setPosition(u.x + Math.cos(u.aim) * (4 + kick), y - 9 + Math.sin(u.aim) * 3).setDepth(u.y + (tower ? 14 : 0) + (d >= 3 ? -0.5 : 0.5));
-      v.gun?.setVisible(!swim);
+      v.gun?.setVisible(!swim && hole < 2);
       v.shadow.setPosition(u.x, u.y).setVisible(!tower && !wade).setAlpha(this.modern ? 0.6 : 1);
       v.cast?.setVisible(this.modern && !tower && !wade).setFrame(v.body.frame.name).setFlipX(flip).setPosition(u.x + 1, u.y).setAlpha(this.lighting.day.shadow).setScale(1, this.lighting.day.long);
       v.ring?.setPosition(u.x, u.y).setScale(1).setTint(u.hp > 60 ? 0x80ff80 : u.hp > 30 ? 0xffe060 : 0xff6050);
@@ -481,6 +481,7 @@ export class MissionScene extends Phaser.Scene {
         break;
       }
       case 'propHit': this.snd('propHit', e.x, e.y); if (e.s === 'metal') this.bit('spark', e.x, e.y - 8, { vx: (Math.random() - 0.5) * 90, vz: 40, g: 200, z: 4, life: 0.3 }); else if (Math.random() < 0.5) this.debris(e.s!, e.x, e.y - 4, 0.5); break;
+      case 'crater': this.stamp(e.n === 2 ? 'pit2' : 'pit1', e.x, e.y, 1); this.hud.mapDirty(); break;
       case 'propDown': {
         const p = w.map.props[e.id!]!, o = this.props[p.id];
         this.snd('crash', e.x, e.y);

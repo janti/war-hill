@@ -6,7 +6,7 @@ import { RANKS } from '../../src/game/data/ranks.ts';
 import { PRIMARIES, SPECIALS, WEAPONS } from '../../src/game/data/weapons.ts';
 import { readFileSync } from 'node:fs';
 import { CROSS_TIERS, crossTier, graveFrame, graveSlots } from '../../src/game/graves.ts';
-import { bridgeRunsEast, footPass, waterDepth } from '../../src/game/sim/map.ts';
+import { bridgeRunsEast, footPass, pitDepth, waterDepth } from '../../src/game/sim/map.ts';
 import { TILE } from '../../src/game/sim/nav.ts';
 import { validateAll, validateMission } from '../../src/game/sim/validate.ts';
 import { corpseStage, World, type Unit } from '../../src/game/sim/world.ts';
@@ -275,6 +275,54 @@ describe('enemies', () => {
     w.players()[0]!.hp = 9999;
     run(w, 5);
     expect(w.players()[0]!.hp).toBeLessThan(9999);
+  });
+});
+
+describe('holes', () => {
+  const holes = (o: Partial<MissionDef> = {}): World => world({ areas: [{ kind: 'trench', pts: [[10, 2], [10, 14]], width: 3 }], ...o }, undefined, 'smg', 1);
+  const at = (w: World, depth: number): [number, number] => { for (let x = 0; x < 24; x++) if (pitDepth(w.map, x, 8) === depth) return [px(x), px(8)]; throw new Error('no hole'); };
+  it('a trench has a firing step and a bottom', () => {
+    const w = holes(), u = w.players()[0]!;
+    [u.x, u.y] = at(w, 1); expect([w.cover(u), w.canUse(u, 'smg')]).toEqual([1, true]);
+    [u.x, u.y] = at(w, 2); expect([w.cover(u), w.canUse(u, 'smg'), w.canUse(u, 'rocket'), w.canUse(u, 'grenade')]).toEqual([2, false, false, true]);
+    w.setFire([u.id], u.x + 200, u.y, true); run(w, 0.5);
+    expect(w.shotsFired).toBe(0);
+    expect(w.useSpecial([u.id], u.x + 120, u.y, 'grenade')).toBe(true);
+  });
+  it('bullets from afar never reach the bottom and often stop at the firing step', () => {
+    const hits = (depth: number): number => {
+      const w = holes(), e = dummy(w, 'infantry', 10, 8), u = w.players()[0]!;
+      [e.x, e.y] = at(w, depth); e.hp = 1e6; u.x = px(3); u.y = e.y;
+      for (let i = 0; i < 600; i++) { u.mag = 30; w.setFire([u.id], e.x, e.y, true); w.step(); }
+      return 1e6 - e.hp;
+    };
+    const open = (() => { const w = world({}, undefined, 'smg', 1), e = dummy(w, 'infantry', 8, 8), u = w.players()[0]!; e.hp = 1e6; for (let i = 0; i < 600; i++) { u.mag = 30; w.setFire([u.id], e.x, e.y, true); w.step(); } return 1e6 - e.hp; })();
+    expect(hits(2)).toBe(0);
+    expect(hits(1)).toBeLessThan(open * 0.6);
+    expect(hits(1)).toBeGreaterThan(0);
+  });
+  it('a grenade inside the hole is worse than out in the open', () => {
+    const blast = (inside: boolean): number => { const w = holes(), u = w.players()[0]!; [u.x, u.y] = at(w, 2); if (!inside) u.x = px(3); w.explode(inside ? u.x : u.x + 30, u.y, 54, 60, 0); return 100 - u.hp; };
+    expect(blast(true)).toBeGreaterThan(blast(false));
+  });
+  it('rockets dig holes, fuel tanks dig deep ones, water and concrete stay flat', () => {
+    const w = world({ areas: [{ kind: 'floor', x: 18, y: 2, w: 4, h: 4 }, { kind: 'lake', x: 2, y: 2, w: 4, h: 4 }] });
+    w.explode(px(12), px(10), 58, 150, 0);
+    expect(pitDepth(w.map, 12, 10)).toBe(1);
+    w.explode(px(14), px(12), 92, 160, 0);
+    expect([pitDepth(w.map, 14, 12), pitDepth(w.map, 15, 12)]).toEqual([2, 1]);
+    w.explode(px(19), px(3), 58, 150, 0); w.explode(px(4), px(4), 58, 150, 0); w.explode(px(8), px(12), 54, 100, 0);
+    expect([pitDepth(w.map, 19, 3), pitDepth(w.map, 4, 4), pitDepth(w.map, 8, 12)]).toEqual([0, 0, 0]);
+  });
+  it('an enemy at the bottom climbs to the firing step to fight', () => {
+    const w = holes(), e = w.addUnit('infantry', 1, ...at(w, 2)), u = w.players()[0]!;
+    u.x = e.x + 30; u.y = e.y; u.hp = 1e6; u.mag = 0; u.reloadT = 99;
+    run(w, 4);
+    expect(w.cover(e)).toBe(1);
+  });
+  it('vehicles cannot drive into the bottom of a trench', () => {
+    const w = holes({ vehicles: [{ type: 'jeep', x: 4, y: 8 }] }), v = w.units.find((u) => u.def.veh)!;
+    expect(w.passFor(v)(...at(w, 2).map((n) => Math.floor(n / TILE)) as [number, number])).toBe(false);
   });
 });
 

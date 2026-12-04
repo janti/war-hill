@@ -55,13 +55,13 @@ export class Hud {
       this.cls(`card${i}`, `card${sel.has(u.id) && u.alive ? ' on' : ''}${u.alive ? '' : ' dead'}${u.alive && u.hp < 35 ? ' low' : ''}`);
       this.width(`hp${i}`, u.hp / u.maxHp);
       const d = WEAPONS[u.weapon]!, v = u.inside ? w.unit(u.inside) : null;
-      this.set(`gun${i}`, !u.alive ? 'Killed in action' : w.depth(u) === 2 ? 'Swimming' : v ? `${v.def.name} ${Math.ceil((v.hp / v.maxHp) * 100)}%` : u.reloadT > 0 ? `Reloading ${Math.round((1 - u.reloadT / (d.reloadTime * rankBonus(u.rank).reload)) * 100)}%` : SHORT[d.id] ?? d.displayName);
-      this.set(`ammo${i}`, !u.alive || v || w.depth(u) === 2 || u.reloadT > 0 ? '' : `${u.mag}/${d.reserve < 0 ? '∞' : u.reserve}`);
+      this.set(`gun${i}`, !u.alive ? 'Killed in action' : w.depth(u) === 2 ? 'Swimming' : w.cover(u) === 2 ? 'Under cover' : v ? `${v.def.name} ${Math.ceil((v.hp / v.maxHp) * 100)}%` : u.reloadT > 0 ? `Reloading ${Math.round((1 - u.reloadT / (d.reloadTime * rankBonus(u.rank).reload)) * 100)}%` : SHORT[d.id] ?? d.displayName);
+      this.set(`ammo${i}`, !u.alive || v || w.depth(u) === 2 || w.cover(u) === 2 || u.reloadT > 0 ? '' : `${u.mag}/${d.reserve < 0 ? '∞' : u.reserve}`);
     });
     for (const k of SPECIALS) { this.set(`n_${k}`, String(w.specials[k])); this.cls(`sp_${k}`, `${w.special === k ? 'on' : ''}${w.specials[k] ? '' : ' none'}`); }
     const me = this.s.sel().map((id) => w.unit(id)!);
     const gun = w.pickups.find((p) => p.alive && p.type.startsWith('weapon:') && me.some((u) => Math.hypot(u.x - p.x, u.y - p.y) < 34)), veh = w.units.find((v) => v.def.veh && v.alive && v.team !== 1 && me.some((u) => !u.inside && Math.hypot(u.x - v.x, u.y - v.y) < 70));
-    this.set('hint', me.length && me.every((u) => !u.inside && w.depth(u) === 2) ? 'No shooting while swimming' : this.s.free ? 'Space: back to the squad' : me.some((u) => u.inside) ? 'F: get out' : gun ? `F: take ${WEAPONS[gun.type.slice(7)]!.displayName}` : veh ? `F: use ${veh.def.name.toLowerCase()}` : `Both mouse buttons: ${WEAPONS[w.special]!.displayName.toLowerCase()}${w.specials[w.special] ? '' : ' (none left, T changes)'}`);
+    this.set('hint', me.length && me.every((u) => !u.inside && w.depth(u) === 2) ? 'No shooting while swimming' : me.length && me.every((u) => !u.inside && w.cover(u) === 2) ? 'Bottom of the hole: only G works' : this.s.free ? 'Space: back to the squad' : me.some((u) => u.inside) ? 'F: get out' : gun ? `F: take ${WEAPONS[gun.type.slice(7)]!.displayName}` : veh ? `F: use ${veh.def.name.toLowerCase()}` : `Both mouse buttons: ${WEAPONS[w.special]!.displayName.toLowerCase()}${w.specials[w.special] ? '' : ' (none left, T changes)'}`);
     if (now >= this.mapAt) { this.mapAt = now + 180; this.drawMap(now); }
   }
   private drawMap(now: number): void {
@@ -81,5 +81,7 @@ export class Hud {
     const v = this.s.cameras.main.worldView;
     g.strokeStyle = '#ffffffa0'; g.strokeRect((v.x / TILE) * 3, (v.y / TILE) * 3, (v.width / TILE) * 3, (v.height / TILE) * 3);
   }
+  /** Holes appear during the fight: repaint the minimap ground. */
+  mapDirty(): void { this.nav = -1; }
   destroy(): void { this.el.remove(); }
 }

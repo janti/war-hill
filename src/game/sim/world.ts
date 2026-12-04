@@ -4,7 +4,7 @@ import { rankBonus } from '../data/ranks.ts';
 import { PLAYER_HP, PLAYER_SPEED, UNITS, type UnitDef } from '../data/units.ts';
 import { SPECIALS, WEAPONS, type Weapon } from '../data/weapons.ts';
 import { thinkEnemy, thinkFriend } from './ai.ts';
-import { buildMap, footPass, swimPass, T, waterDepth, waterPass, WATER_SPEED, type GameMap, type Prop } from './map.ts';
+import { buildMap, footPass, pitDepth, PIT_SPEED, swimPass, T, waterDepth, waterPass, WATER_SPEED, type GameMap, type Prop } from './map.ts';
 import { findPath, findTiles, TILE, type Pass, type Pt } from './nav.ts';
 import { evalObjective, newObjective, type ObjectiveState } from './objectives.ts';
 import { Rng } from './rng.ts';
@@ -32,7 +32,7 @@ export interface Mine { x: number; y: number; src: number; arm: number; alive: b
 export interface Pickup { type: PickupType; x: number; y: number; alive: boolean }
 export type EventType =
   | 'shot' | 'hit' | 'blood' | 'death' | 'boom' | 'propHit' | 'propDown' | 'pickup' | 'reload' | 'empty' | 'splash' | 'spawn'
-  | 'alarm' | 'board' | 'exit' | 'throw' | 'smoke' | 'plant' | 'hurt' | 'kill' | 'rescue' | 'order' | 'wave' | 'end' | 'run' | 'flame' | 'jolt';
+  | 'alarm' | 'board' | 'exit' | 'throw' | 'smoke' | 'plant' | 'hurt' | 'kill' | 'rescue' | 'order' | 'wave' | 'end' | 'run' | 'flame' | 'jolt' | 'crater';
 export interface GameEvent { t: EventType; x: number; y: number; a?: number; n?: number; s?: string; id?: number; x2?: number; y2?: number }
 export interface SquadMember { soldierId: number; weapon: string; rank: number }
 
@@ -138,6 +138,7 @@ export class World {
   passFor(u: Unit): Pass {
     if (u.def.veh?.move === 'water') return (x, y) => waterPass(this.map, x, y);
     if (!u.def.veh) return (x, y) => swimPass(this.map, x, y);
+    if (u.def.veh.move === 'ground') { const c = u.def.veh.crush; return (x, y) => footPass(this.map, x, y, c) && pitDepth(this.map, x, y) < 2; }
     const crush = u.def.veh.crush;
     return (x, y) => footPass(this.map, x, y, crush);
   }
@@ -145,6 +146,21 @@ export class World {
   depth(u: Unit): 0 | 1 | 2 { return u.def.veh || u.tower >= 0 ? 0 : waterDepth(this.map, Math.floor(u.x / TILE), Math.floor(u.y / TILE)); }
   /** Bonuses of a soldier, or of the driver when a vehicle shoots. The enemy has none. */
   skill(u: Unit): ReturnType<typeof rankBonus> { return rankBonus(u.soldierId ? u.rank : this.unit(u.crew[0] ?? 0)?.rank ?? 0); }
+  /** Depth of the hole a person stands in: 0 none, 1 firing step, 2 bottom. Vehicles and tower guards are never in one. */
+  cover(u: Unit): 0 | 1 | 2 { return u.def.veh || u.tower >= 0 ? 0 : pitDepth(this.map, Math.floor(u.x / TILE), Math.floor(u.y / TILE)); }
+  /** Swimming stops every weapon; from the bottom of a hole only a hand grenade can be lobbed out. */
+  canUse(u: Unit, kind: string): boolean { return this.depth(u) < 2 && (this.cover(u) < 2 || kind === 'grenade'); }
+  /** Big blasts dig holes, but not in water, under buildings or on concrete. */
+  craters = 0;
+  private crater(x: number, y: number, deep: boolean): void {
+    const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), soft = (a: number, b: number): boolean => { if (a < 0 || b < 0 || a >= this.map.w || b >= this.map.h || this.map.at[b * this.map.w + a]! >= 0) return false; const t = this.map.terrain[b * this.map.w + a]!; return t === T.GROUND || t === T.ALT || t === T.FIELD || t === T.ROAD || t === T.PIT; };
+    if (this.craters >= 40 || !soft(tx, ty)) return;
+    this.craters++;
+    this.map.terrain[ty * this.map.w + tx] = deep ? T.PIT_DEEP : T.PIT;
+    if (deep) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (soft(tx + a, ty + b) && this.map.terrain[(ty + b) * this.map.w + tx + a] !== T.PIT_DEEP) this.map.terrain[(ty + b) * this.map.w + tx + a] = T.PIT;
+    this.navVersion++;
+    this.emit({ t: 'crater', x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, n: deep ? 2 : 1 });
+  }
   los(x0: number, y0: number, x1: number, y1: number, smoke = true): boolean {
     const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 8);
     for (let i = 1; i < n; i++) {
@@ -223,7 +239,7 @@ export class World {
   }
   go(u: Unit, x: number, y: number): boolean {
     if (u.def.speed <= 0 || u.def.fixed) return false;
-    const p = findPath(this.map.w, this.map.h, this.passFor(u), u.x, u.y, x, y, u.def.veh ? 11 : 6, u.def.veh ? undefined : (tx, ty) => 1 / WATER_SPEED[waterDepth(this.map, tx, ty)]);
+    const p = findPath(this.map.w, this.map.h, this.passFor(u), u.x, u.y, x, y, u.def.veh ? 11 : 6, u.def.veh ? undefined : (tx, ty) => 1 / (WATER_SPEED[waterDepth(this.map, tx, ty)] * PIT_SPEED[pitDepth(this.map, tx, ty)]));
     u.path = p ?? [];
     u.goal = p ? [x, y] : null;
     u.stuck = 0; u.repath = this.navVersion;
@@ -247,7 +263,7 @@ export class World {
       this.launch(v, WEAPONS[v.def.heavy]!, x, y, 1);
       return true;
     }
-    const u = alive.filter((s) => !s.inside && this.depth(s) < 2).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    const u = alive.filter((s) => !s.inside && this.canUse(s, kind)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
     if (!u || this.specialCool > 0) return false;
     if (!(this.specials[kind]! > 0)) { this.specialCool = 0.4; this.emit({ t: 'empty', x: u.x, y: u.y, id: u.id, s: kind }); return false; }
     const w = WEAPONS[kind]!;
@@ -308,7 +324,7 @@ export class World {
   /** Pull the trigger of the current weapon if it is ready. */
   fire(u: Unit, x: number, y: number, spread = 1): boolean {
     const w = WEAPONS[u.weapon]!;
-    if (u.cool > 0 || u.reloadT > 0 || this.depth(u) === 2) return false; // both hands are busy swimming
+    if (u.cool > 0 || u.reloadT > 0 || !this.canUse(u, u.weapon)) return false; // swimming, or nothing to aim at from the bottom of a hole
     if (u.mag <= 0) {
       if (w.reserve >= 0 && u.reserve === 0) { this.emit({ t: 'empty', x: u.x, y: u.y, id: u.id }); if (u.spare) this.doSwap(u); u.cool = 0.4; } else this.reload(u);
       return false;
@@ -380,6 +396,10 @@ export class World {
     for (const u of this.units) {
       if (!this.hostile(s.team, u) || u.tower >= 0) continue;
       if (Math.abs(u.x - s.x) > 24 || Math.hypot(u.x - s.x, u.y - s.y) > u.def.r + grow) continue;
+      // A hole is cover: bullets from afar stop in the lip of a firing step and never reach the bottom.
+      const pit = s.w.blastRadius ? 0 : this.cover(u), from = Math.hypot(s.ox - u.x, s.oy - u.y);
+      if (pit === 2 && from > 40) continue;
+      if (pit === 1 && from > 70 && this.rng.chance(0.6)) { this.emit({ t: 'hit', x: s.x, y: s.y, s: 'bullet' }); return true; }
       if (s.w.blastRadius) { this.explode(s.x, s.y, s.w.blastRadius, s.w.damage, s.src, s.w.pierce); return true; }
       if (flame) u.burn = Math.max(u.burn, 1.6);
       this.damage(u, s.dmg, s.w.pierce, s.src, Math.atan2(s.vy, s.vx));
@@ -441,7 +461,9 @@ export class World {
     for (const u of this.units) {
       if (!u.alive || u.inside || u.tower >= 0) continue;
       const d = Math.max(0, Math.hypot(u.x - x, u.y - y) - u.def.r);
-      if (d < r) this.damage(u, dmg * (1 - (0.7 * d) / r) * (u.team === 0 ? 0.55 : 1), pierce, src, Math.atan2(u.y - y, u.x - x));
+      // In a hole the blast passes overhead, unless the grenade lands in the hole: then there is no way out.
+      const pit = this.cover(u), inside = pit > 0 && pitDepth(this.map, Math.floor(x / TILE), Math.floor(y / TILE)) > 0 && Math.hypot(u.x - x, u.y - y) < 26, shelter = inside ? 1.5 : pit === 2 ? 0.45 : pit === 1 ? 0.7 : 1;
+      if (d < r) this.damage(u, dmg * (1 - (0.7 * d) / r) * (u.team === 0 ? 0.55 : 1) * shelter, pierce, src, Math.atan2(u.y - y, u.x - x));
       else if (d < r * 2.6 && u.ai && u.team === 1 && !u.def.veh && !u.def.fixed && u.alive) {
         if (this.rng.chance(0.4)) { u.ai.state = 'RETREAT'; u.ai.t = this.rng.range(0.8, 1.8); u.ai.seen = [x, y]; this.flee(u, x, y); }
       }
@@ -451,6 +473,7 @@ export class World {
       const dx = Math.max(0, Math.abs(p.x - x) - (p.def.w * TILE) / 2), dy = Math.max(0, Math.abs(p.y - y) - (p.def.h * TILE) / 2), d = Math.hypot(dx, dy);
       if (d < r) this.damageProp(p, dmg * (1 - (0.5 * d) / r), src);
     }
+    if (dmg >= 140 && this.terrainAt(x, y) !== T.WATER) this.crater(x, y, r >= 85);
     for (const m of this.mines) if (m.alive && Math.hypot(m.x - x, m.y - y) < r) { m.alive = false; this.pendingBooms.push({ at: this.time + 0.15, x: m.x, y: m.y, r: 50, d: 190, src: m.src }); }
     const near = this.players()[0];
     if (near) this.noise(near, 380);
@@ -538,7 +561,7 @@ export class World {
     let s = u.def.speed * u.speedMul;
     if (!u.def.veh) {
       const t = this.terrainAt(u.x, u.y), bridge = this.propAt(u.x, u.y)?.def.bridge;
-      s *= WATER_SPEED[this.depth(u)];
+      s *= WATER_SPEED[this.depth(u)] * PIT_SPEED[this.cover(u)];
       if (!bridge) { if (t === T.ROAD || t === T.FLOOR) s *= 1.08; else if (t === T.FIELD) s *= 0.9; }
       if (u.soldierId) { s *= WEAPONS[u.weapon]!.movementModifier; if (u.firing) s *= 0.88; }
     }

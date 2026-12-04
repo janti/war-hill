@@ -60,7 +60,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm3', name: 'Bridge Problems', biome: 'jungle', seed: 33, w: 38, h: 26, squad: 3, ease: 1.1, start: [4, 12], scatter: 0.2,
-    areas: [{ kind: 'river', pts: [[20, 0], [18, 8], [20, 16], [18, 26]], width: 3.4 }, { kind: 'road', pts: [[2, 12], [18, 12]], width: 2 }, { kind: 'road', pts: [[20, 12], [36, 12]], width: 2 }],
+    areas: [{ kind: 'river', pts: [[20, 0], [18, 8], [20, 16], [18, 26]], width: 3.4 }, { kind: 'road', pts: [[2, 12], [18, 12]], width: 2 }, { kind: 'road', pts: [[20, 12], [36, 12]], width: 2 }, { kind: 'foxhole', x: 24.6, y: 11.6, w: 2.4, h: 2.4 }, { kind: 'foxhole', x: 29.5, y: 8, w: 2.4, h: 2.4 }],
     props: [{ type: 'bridge', x: 16, y: 11.5, n: 7, wide: 2 }, { type: 'bridge', x: 15, y: 21, n: 8 }, { type: 'sandbag', x: 24, y: 10, n: 2, dx: 0, dy: 4 }, { type: 'tower', x: 27, y: 8, guard: true }, { type: 'hut', x: 31, y: 14, tag: 'hut' }, { type: 'barrel', x: 26, y: 15 }],
     enemies: [{ type: 'infantry', x: 13, y: 8, n: 2 }, { type: 'infantry', x: 25, y: 12, n: 2 }, { type: 'gunner', x: 26, y: 13 }, { type: 'infantry', x: 25, y: 20, patrol: [[25, 20], [32, 18]] }, { type: 'officer', x: 32, y: 11 }, { type: 'infantry', x: 30, y: 9, n: 2 }, { type: 'infantry', x: 36, y: 12, n: 2, counter: 4 }],
     pickups: [{ type: 'grenade', x: 9, y: 6 }, { type: 'medkit', x: 12, y: 20 }, { type: 'medkit', x: 28, y: 10 }, { type: 'rocket', x: 28, y: 21 }],
@@ -98,7 +98,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm7', name: 'Sand in Your Boots', biome: 'desert', seed: 77, w: 40, h: 28, squad: 4, start: [4, 14], scatter: 0.14,
-    areas: [{ kind: 'road', pts: [[2, 14], [20, 15], [38, 12]], width: 2 }, { kind: 'floor', x: 28, y: 8, w: 8, h: 8 }, { kind: 'lake', x: 21, y: 1, w: 7, h: 6 }],
+    areas: [{ kind: 'road', pts: [[2, 14], [20, 15], [38, 12]], width: 2 }, { kind: 'floor', x: 28, y: 8, w: 8, h: 8 }, { kind: 'lake', x: 21, y: 1, w: 7, h: 6 }, { kind: 'foxhole', x: 24.2, y: 12.2, w: 2.4, h: 2.4 }, { kind: 'foxhole', x: 30, y: 15, w: 2.4, h: 2.4 }],
     props: [{ type: 'bunker', x: 33, y: 8 }, { type: 'sandbag', x: 27, y: 9, n: 3, dx: 0, dy: 2 }, { type: 'barracks', x: 29, y: 4 }, { type: 'barrel', x: 30, y: 14 }, { type: 'barrel', x: 31, y: 15 }, { type: 'fuel', x: 34, y: 18, tag: 'fuel' }, { type: 'crate', x: 18, y: 12 }, { type: 'rock', x: 14, y: 11, n: 2 }, { type: 'rock', x: 15, y: 18, n: 2 }],
     enemies: [{ type: 'infantry', x: 16, y: 14, n: 2 }, { type: 'infantry', x: 25, y: 13, n: 3 }, { type: 'gun', x: 28, y: 12 }, { type: 'infantry', x: 31, y: 11, n: 2 }, { type: 'sniper', x: 36, y: 6 }, { type: 'infantry', x: 18, y: 7, n: 2 }, { type: 'grenadier', x: 33, y: 13 }, { type: 'infantry', x: 20, y: 22, n: 2, patrol: [[20, 22], [34, 22]] }, { type: 'infantry', x: 38, y: 12, n: 4, counter: 4 }, { type: 'infantry', x: 31, y: 26, n: 3, counter: 18 }],
     pickups: [{ type: 'ammo', x: 12, y: 6 }, { type: 'medkit', x: 22, y: 8 }, { type: 'gl', x: 12, y: 22 }],
@@ -154,7 +154,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm13', name: 'Unhappy Farmers', biome: 'country', seed: 143, w: 42, h: 30, squad: 4, start: [4, 26], scatter: 0.14,
-    areas: [{ kind: 'field', x: 8, y: 6, w: 9, h: 8 }, { kind: 'field', x: 20, y: 19, w: 10, h: 7 }, { kind: 'road', pts: [[3, 26], [18, 16], [40, 14]], width: 2 }, { kind: 'lake', x: 33, y: 19, w: 7, h: 6 }],
+    areas: [{ kind: 'field', x: 8, y: 6, w: 9, h: 8 }, { kind: 'field', x: 20, y: 19, w: 10, h: 7 }, { kind: 'road', pts: [[3, 26], [18, 16], [40, 14]], width: 2 }, { kind: 'lake', x: 33, y: 19, w: 7, h: 6 }, { kind: 'trench', pts: [[22, 9], [22, 13.5]], width: 2.2 }, { kind: 'foxhole', x: 25.4, y: 13, w: 2.4, h: 2.4 }],
     props: [{ type: 'barn', x: 30, y: 8 }, { type: 'house', x: 26, y: 6, tag: 'house' }, { type: 'hay', x: 22, y: 12, n: 3, dx: 2 }, { type: 'hay', x: 21, y: 21, n: 3, dx: 3 }, { type: 'fence', x: 7, y: 5, n: 11 }, { type: 'fence', x: 19, y: 18, n: 5 }, { type: 'fence', x: 26, y: 18, n: 5 }, { type: 'barrel', x: 34, y: 10 }, { type: 'barricade', x: 24, y: 15, n: 2, dx: 0, dy: 1 }],
     enemies: [{ type: 'infantry', x: 15, y: 15, n: 2 }, { type: 'infantry', x: 24, y: 22, n: 2 }, { type: 'gunner', x: 26, y: 14 }, { type: 'infantry', x: 29, y: 12, n: 3 }, { type: 'grenadier', x: 35, y: 12 }, { type: 'infantry', x: 12, y: 9, n: 2, patrol: [[12, 9], [20, 8]] }, { type: 'jeep', x: 36, y: 16, patrol: [[37, 15], [18, 16]] }, { type: 'infantry', x: 40, y: 14, n: 4, counter: 4 }, { type: 'infantry', x: 30, y: 28, n: 4, counter: 20 }],
     pickups: [{ type: 'ammo', x: 10, y: 18 }, { type: 'medkit', x: 32, y: 24 }, { type: 'weapon:lmg', x: 6, y: 12 }],
@@ -172,7 +172,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm15', name: 'Wrong Turn', biome: 'urban', seed: 165, w: 36, h: 28, squad: 4, start: [18, 14], scatter: 0.08,
-    areas: [{ kind: 'road', pts: [[0, 14], [36, 14]], width: 3 }, { kind: 'road', pts: [[18, 0], [18, 28]], width: 3 }],
+    areas: [{ kind: 'road', pts: [[0, 14], [36, 14]], width: 3 }, { kind: 'road', pts: [[18, 0], [18, 28]], width: 3 }, { kind: 'foxhole', x: 13, y: 10.6, w: 2.2, h: 2.2 }, { kind: 'foxhole', x: 21.6, y: 16.4, w: 2.2, h: 2.2 }],
     props: [{ type: 'block', x: 8, y: 6 }, { type: 'block', x: 24, y: 6 }, { type: 'house', x: 8, y: 20 }, { type: 'house', x: 25, y: 20 }, { type: 'sandbag', x: 15, y: 12, n: 2, dx: 0 , dy: 1 }, { type: 'sandbag', x: 21, y: 15, n: 2, dx: 0, dy: 1 }, { type: 'car', x: 13, y: 16 }, { type: 'car', x: 22, y: 11 }, { type: 'wall', x: 15, y: 18, n: 2 }, { type: 'wall', x: 20, y: 9, n: 2 }, { type: 'barrel', x: 5, y: 13 }, { type: 'barrel', x: 31, y: 15 }],
     enemies: [{ type: 'infantry', x: 4, y: 14, n: 3, at: 6 }, { type: 'infantry', x: 32, y: 14, n: 3, at: 22 }, { type: 'grenadier', x: 18, y: 2, n: 2, at: 40 }, { type: 'infantry', x: 18, y: 26, n: 4, at: 60 }, { type: 'gunner', x: 3, y: 14, n: 1, at: 78 }, { type: 'infantry', x: 33, y: 14, n: 3, at: 82 }, { type: 'jeep', x: 2, y: 14, at: 105 }, { type: 'rocketeer', x: 18, y: 2, n: 1, at: 120 }, { type: 'infantry', x: 18, y: 26, n: 4, at: 135 }],
     pickups: [{ type: 'medkit', x: 16, y: 16 }, { type: 'medkit', x: 20, y: 13 }, { type: 'ammo', x: 18, y: 17 }, { type: 'rocket', x: 11, y: 11 }],
@@ -182,7 +182,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm16', name: 'Hold My Helmet', biome: 'base', seed: 176, w: 38, h: 28, squad: 5, start: [19, 14], scatter: 0.1,
-    areas: [{ kind: 'floor', x: 13, y: 9, w: 13, h: 11 }, { kind: 'road', pts: [[0, 14], [38, 14]], width: 2 }, { kind: 'road', pts: [[19, 0], [19, 9]], width: 2 }],
+    areas: [{ kind: 'floor', x: 13, y: 9, w: 13, h: 11 }, { kind: 'road', pts: [[0, 14], [38, 14]], width: 2 }, { kind: 'road', pts: [[19, 0], [19, 9]], width: 2 }, { kind: 'trench', pts: [[13.5, 10.6], [25, 10.6]], width: 2.2 }, { kind: 'foxhole', x: 9.5, y: 12.8, w: 2.4, h: 2.4 }, { kind: 'foxhole', x: 27, y: 12.8, w: 2.4, h: 2.4 }],
     props: [{ type: 'radio', x: 19, y: 16, tag: 'radio' }, { type: 'sandbag', x: 14, y: 11, n: 3, dx: 0, dy: 1 }, { type: 'sandbag', x: 24, y: 15, n: 3, dx: 0, dy: 1 }, { type: 'sandbag', x: 16, y: 9, n: 3 }, { type: 'warehouse', x: 4, y: 3 }, { type: 'warehouse', x: 30, y: 21 }, { type: 'crate', x: 22, y: 12 }, { type: 'wall', x: 15, y: 20, n: 8 }, { type: 'barrel', x: 8, y: 13 }, { type: 'barrel', x: 30, y: 13 }],
     enemies: [{ type: 'infantry', x: 2, y: 14, n: 3, at: 10 }, { type: 'infantry', x: 35, y: 14, n: 3, at: 28 }, { type: 'grenadier', x: 19, y: 2, n: 2, at: 48 }, { type: 'infantry', x: 35, y: 14, n: 4, at: 68 }, { type: 'gunner', x: 2, y: 14, n: 2, at: 88 }, { type: 'apc', x: 35, y: 14, at: 110 }, { type: 'infantry', x: 19, y: 2, n: 4, at: 130 }, { type: 'infantry', x: 2, y: 14, n: 4, at: 150 }],
     pickups: [{ type: 'medkit', x: 17, y: 13 }, { type: 'medkit', x: 21, y: 18 }, { type: 'medkit', x: 21, y: 11 }, { type: 'ammo', x: 22, y: 14 }, { type: 'rocket', x: 17, y: 18 }],
@@ -203,7 +203,7 @@ const AUTHORED: MissionDef[] = [
   },
   {
     id: 'm18', name: 'Going Home', biome: 'base', seed: 198, w: 46, h: 32, squad: 5, start: [4, 28], scatter: 0.1,
-    areas: [{ kind: 'floor', x: 24, y: 3, w: 20, h: 16 }, { kind: 'road', pts: [[2, 28], [18, 22], [30, 18], [34, 11]], width: 2 }, { kind: 'river', pts: [[0, 12], [10, 12], [16, 6], [16, 0]], width: 2.4 }],
+    areas: [{ kind: 'floor', x: 24, y: 3, w: 20, h: 16 }, { kind: 'road', pts: [[2, 28], [18, 22], [30, 18], [34, 11]], width: 2 }, { kind: 'river', pts: [[0, 12], [10, 12], [16, 6], [16, 0]], width: 2.4 }, { kind: 'trench', pts: [[26.5, 15.8], [38.5, 15.8]], width: 2.2 }],
     props: [{ type: 'hq', x: 33, y: 5, tag: 'hq' }, { type: 'wall', x: 23, y: 5, n: 10, dx: 0, dy: 1 }, { type: 'wall', x: 24, y: 19, n: 5 }, { type: 'wall', x: 33, y: 19, n: 8 }, { type: 'tower', x: 24, y: 17, guard: true }, { type: 'tower', x: 42, y: 5, guard: true }, { type: 'radar', x: 27, y: 4 }, { type: 'bunker', x: 39, y: 12 }, { type: 'barracks', x: 26, y: 12 }, { type: 'barrel', x: 31, y: 8 }, { type: 'barrel', x: 38, y: 8 }, { type: 'sandbag', x: 30, y: 14, n: 2 }, { type: 'sandbag', x: 36, y: 14, n: 2 }, { type: 'depot', x: 40, y: 16, tag: 'depot' }],
     enemies: [{ type: 'infantry', x: 16, y: 21, n: 2 }, { type: 'infantry', x: 28, y: 22, n: 3 }, { type: 'gun', x: 33, y: 15 }, { type: 'gunner', x: 37, y: 11 }, { type: 'officer', x: 35, y: 10 }, { type: 'infantry', x: 32, y: 11, n: 3 }, { type: 'rocketeer', x: 38, y: 17 }, { type: 'tank', x: 30, y: 17, patrol: [[30, 17], [30, 22], [20, 22]] }, { type: 'sniper', x: 42, y: 10 }, { type: 'infantry', x: 30, y: 22, n: 3, counter: 6 }, { type: 'infantry', x: 43, y: 21, n: 2, counter: 22 }],
     pickups: [{ type: 'rocket', x: 10, y: 22 }, { type: 'rocket', x: 34, y: 26 }, { type: 'medkit', x: 20, y: 27 }, { type: 'medkit', x: 20, y: 15 }, { type: 'medkit', x: 30, y: 25 }, { type: 'ammo', x: 26, y: 25 }],

@@ -40,6 +40,8 @@ By mission ten you will have a favourite. That is when it starts to hurt.
 - **Almost everything breaks.** Flatten huts, set off chains of fuel barrels, or drop a bridge from under a tank.
 - **Jeeps, light armour, tanks and motorboats**, some of them yours.
 - **Enemies that look and listen.** They cannot see through walls, but they do hear gunfire. A quiet gun changes the plan.
+- **Formations.** Two walk side by side, three in a wedge, four in a diamond. Where it gets narrow they fall into a column by themselves.
+- **Holes worth jumping into.** Trenches and foxholes have a firing step to shoot from and a bottom where no bullet reaches, but nothing gets out either, except a hand grenade. Rockets and exploding fuel dig new holes as you go.
 - **Water with consequences.** Wade and shoot in the shallows. In deep water you swim slowly and cannot fire a shot.
 - **Three difficulty levels:** Weekend Warrior, Standard Issue and Meat Grinder. The last one advises you to bring a shovel.
 

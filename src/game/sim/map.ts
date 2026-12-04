@@ -4,7 +4,15 @@ import { findTiles, TILE, type Pass } from './nav.ts';
 import { smooth } from './noise.ts';
 import { Rng } from './rng.ts';
 
-export const T = { GROUND: 0, ALT: 1, ROAD: 2, WATER: 3, SHALLOW: 4, FLOOR: 5, FIELD: 6, ICE: 7 } as const;
+export const T = { GROUND: 0, ALT: 1, ROAD: 2, WATER: 3, SHALLOW: 4, FLOOR: 5, FIELD: 6, ICE: 7, PIT: 8, PIT_DEEP: 9 } as const;
+
+/** Holes in the ground: 0 none, 1 firing step (shoot over the edge), 2 bottom (nobody can shoot out or in). */
+export function pitDepth(m: GameMap, tx: number, ty: number): 0 | 1 | 2 {
+  if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return 0;
+  const t = m.terrain[ty * m.w + tx]!;
+  return t === T.PIT_DEEP ? 2 : t === T.PIT ? 1 : 0;
+}
+export const PIT_SPEED = [1, 0.75, 0.6] as const;
 
 export interface Prop {
   id: number; def: PropDef; tx: number; ty: number; /** centre, pixels */ x: number; y: number;
@@ -77,15 +85,16 @@ export function buildMap(d: MissionDef): GameMap {
   const water = (a: MissionDef['areas'][number]): number => (a.kind === 'river' || a.kind === 'lake' ? 1 : 0);
   for (const a of [...d.areas].sort((p, q) => water(p) - water(q))) {
     if ('pts' in a) {
-      const t = { river: T.WATER, road: T.ROAD, ice: T.ICE, mud: T.SHALLOW }[a.kind];
+      const t = { river: T.WATER, road: T.ROAD, ice: T.ICE, mud: T.SHALLOW, trench: T.PIT }[a.kind];
       if (a.kind === 'river') line(a.pts, a.width + 1.5, T.SHALLOW);
+      if (a.kind === 'trench') { line(a.pts, a.width + 0.9, T.PIT); line(a.pts, Math.max(1.3, a.width - 1.6), T.PIT_DEEP); continue; } // widened: the sampled centres rarely sit on tile centres
       line(a.pts, a.width, t);
     } else for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) {
       if (a.kind === 'field') put(x, y, T.FIELD);
       else if (a.kind === 'floor') put(x, y, T.FLOOR);
       else {
         const e = Math.hypot((x + 0.5 - a.x - a.w / 2) / (a.w / 2), (y + 0.5 - a.y - a.h / 2) / (a.h / 2));
-        if (e <= 1) put(x, y, a.kind === 'icelake' ? T.ICE : e > 0.75 ? T.SHALLOW : T.WATER);
+        if (a.kind === 'foxhole') { if (e <= 1) put(x, y, e < 0.5 ? T.PIT_DEEP : T.PIT); } else if (e <= 1) put(x, y, a.kind === 'icelake' ? T.ICE : e > 0.75 ? T.SHALLOW : T.WATER);
       }
     }
   }

@@ -13,7 +13,9 @@ Done: stronger, visible rank bonuses.
 Done: three save slots, export and import.
 Done: refined sprites, dynamic light, silhouette shadows, clouds, glints.
 Done: repainted station and title backdrops with light, shadows and weather.
+Done: formations; trenches, foxholes and blast craters with two depths.
 ## [P2]
+- [ ] The test bot does not use holes; balance of m15/m16 for people may be easier than the bot suggests
 - [ ] Run the installer by hand on a clean PC; consider code signing (Windows SmartScreen warns about unsigned programs)
 - [ ] npm audit reports development-only findings (vitest, electron-builder); update when compatible versions exist
 - [ ] Human playtest: the bot needs 37-180 s per mission, the target for people is 3-8 min. Lengthen missions that feel short (m5, m12, m1, m2, m11 are now the shortest)

@@ -15,6 +15,7 @@
 - The title song is the only recorded sound; it plays through the music volume, loaded as a blob because app:// has no range requests. The desktop shell allows autoplay, browsers need the first click.
 - The light map is recreated when the view size changes, and ambient plus lights are drawn in one batch. Reason: Phaser keeps the old drawing area after resize and pastes batches as a normal layer.
 - Measure frame rate with .tmp-style A/B rounds and an empty page as baseline. Reason: background load on this laptop can drop everything to 20 fps.
+- Holes are terrain types, like water depth, not props. Reason: the same depth rules, path costs and drawing; craters only change a tile.
 - Mood is one grade() function applied to ground, scenery sprites and the hill. Reason: one place to tune. After changing it run `npm run assets`.
 - footPass stays dry (spawns, cover, validation); swimPass plus a path cost is for walking people. Reason: nobody spawns in a lake and missions never require swimming.
 - All npm packages are devDependencies. Reason: Vite bundles Phaser; the package ships no node_modules.

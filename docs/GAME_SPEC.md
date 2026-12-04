@@ -32,6 +32,12 @@ Enemies shout when they die (voice.ts, variant 3c picked by ear, slightly differ
 Biomes: jungle, desert, snow, countryside, urban, base. Shared tiles and destructibles (huts, fences, sandbags, barrels with chain reactions, vehicles, bridges, towers, walls, small trees). Destruction updates navigation.
 Vehicles: jeep, light armour, motorboat, tank; arcade handling.
 
+## Formations
+Walking soldiers take slots turned to the direction of travel: 2 side by side (18 px apart), 3 wedge, 4 diamond, 5 wide wedge. Slots are assigned so paths do not cross and kept while the button is held. A soldier whose slot is blocked or clearly farther than the leader's goal walks behind the leader instead (bridges, gaps). Vehicles keep the old spread.
+
+## Holes (trenches, foxholes, craters)
+Terrain PIT = firing step, PIT_DEEP = bottom. Step: 75% speed, weapons work, bullets from more than 70 px stop in the lip 60% of the time, blasts x0.7. Bottom: 60% speed, only the hand grenade works, bullets from more than 40 px never hit, sight in or out only within 40 px, blasts x0.45, but a blast inside the same hole x1.5. Enemies at the bottom climb to the step to fight and prefer steps as cover. Ground vehicles cannot enter the bottom. Blasts with damage 140+ (rocket, cannon, mine, depot, fuel) dig a step, radius 85+ a bottom with a ring of step; never in water, on concrete or under props; at most 40 per mission. Holes are drawn tile-exact. Missions with dug positions: m3, m7, m13, m15, m16, m18.
+
 ## Water
 Shallow (pale): 58% speed, weapons work. Deep (dark): swimming at 32% speed, no guns, grenades or specials, for enemies too; it puts out fire. Paths prefer bridges when they are quicker. Vehicles except boats cannot enter deep water; a collapsing bridge sinks vehicles and leaves people swimming. Ice is dry.
 

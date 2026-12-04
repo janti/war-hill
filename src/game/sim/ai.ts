@@ -1,4 +1,6 @@
 import { rankBonus } from '../data/ranks.ts';
+import { pitDepth } from './map.ts';
+import { TILE } from './nav.ts';
 import { WEAPONS } from '../data/weapons.ts';
 import { STEP, type Unit, type World } from './world.ts';
 
@@ -9,6 +11,8 @@ function nearestVisible(w: World, u: Unit, range: number): Unit | null {
   for (const p of w.units) {
     if (!w.hostile(u.team, p)) continue;
     const d = dist(u, p);
+    // Nobody sees into or out of the bottom of a hole from further than a few steps.
+    if ((w.cover(p) === 2 || w.cover(u) === 2) && d > 40) continue;
     if (d < bd && w.los(u.x, u.y, p.x, p.y)) { bd = d; best = p; }
   }
   return best;
@@ -55,6 +59,8 @@ function decide(w: World, u: Unit, t: Unit | null): void {
   const ai = u.ai!, d = u.def, range = WEAPONS[u.weapon]!.range * 0.9;
   if (d.fixed) { if (ai.state === 'ATTACK' && !t) { ai.state = 'ALERT'; ai.t = 5; } if (ai.state === 'ALERT' && ai.t <= 0) ai.state = 'IDLE'; return; }
   // Nobody fights while swimming: get out first.
+  // At the bottom of a hole with a fight going on: climb to the firing step.
+  if (w.cover(u) === 2 && ai.seen && !d.fixed && !u.path.length) { const s = step(w, u); if (s) { w.go(u, s[0], s[1]); return; } }
   if (w.depth(u) === 2) { if (!u.path.length) w.go(u, ...w.freeSpot(u.x, u.y)); return; }
   switch (ai.state) {
     case 'IDLE':
@@ -102,12 +108,19 @@ function decide(w: World, u: Unit, t: Unit | null): void {
 }
 
 /** Best of a few random steps: near low cover if there is any, otherwise just somewhere else. */
+/** Nearest firing step within three tiles. */
+function step(w: World, u: Unit): [number, number] | null {
+  const tx = Math.floor(u.x / TILE), ty = Math.floor(u.y / TILE);
+  let best: [number, number] | null = null, bd = 9;
+  for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (pitDepth(w.map, tx + a, ty + b) === 1 && Math.hypot(a, b) < bd) { bd = Math.hypot(a, b); best = [(tx + a + 0.5) * TILE, (ty + b + 0.5) * TILE]; }
+  return best;
+}
 function coverSpot(w: World, u: Unit, t: Unit): [number, number] {
   let best: [number, number] = [u.x, u.y], score = -1e9;
   for (let i = 0; i < 6; i++) {
     const a = w.rng.range(0, 6.283), r = w.rng.range(30, 75), p = w.freeSpot(u.x + Math.cos(a) * r, u.y + Math.sin(a) * r);
     const k = Math.atan2(t.y - p[1], t.x - p[0]), c = w.propAt(p[0] + Math.cos(k) * 30, p[1] + Math.sin(k) * 30);
-    const s = (c?.def.shot === 1 ? 60 : 0) - Math.abs(Math.hypot(t.x - p[0], t.y - p[1]) - 150) * 0.3 + w.rng.range(0, 20);
+    const hole = pitDepth(w.map, Math.floor(p[0] / TILE), Math.floor(p[1] / TILE)), s = (c?.def.shot === 1 ? 60 : 0) + (hole === 1 ? 80 : hole === 2 ? -30 : 0) - Math.abs(Math.hypot(t.x - p[0], t.y - p[1]) - 150) * 0.3 + w.rng.range(0, 20);
     if (s > score) { score = s; best = p; }
   }
   return best;
@@ -115,7 +128,7 @@ function coverSpot(w: World, u: Unit, t: Unit): [number, number] {
 
 function shoot(w: World, u: Unit): void {
   const ai = u.ai!, d = u.def, t = w.unit(ai.target);
-  if (!t || !t.alive || t.inside || w.depth(u) === 2 || ai.notice < 1 || ai.state === 'RETREAT') { ai.burst = 0; return; }
+  if (!t || !t.alive || t.inside || !w.canUse(u, u.weapon) || ai.notice < 1 || ai.state === 'RETREAT') { ai.burst = 0; return; }
   const want = Math.atan2(t.y - u.y, t.x - u.x);
   let diff = want - u.aim;
   diff = Math.atan2(Math.sin(diff), Math.cos(diff));

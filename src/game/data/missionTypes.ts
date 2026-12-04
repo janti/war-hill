@@ -13,8 +13,8 @@ export interface PropPlace { type: string; x: number; y: number; tag?: string; /
 export interface PickupPlace { type: PickupType; x: number; y: number }
 export type PickupType = 'ammo' | 'medkit' | 'rocket' | 'grenade' | 'gl' | 'smoke' | 'mine' | `weapon:${string}`;
 export type Area =
-  | { kind: 'river' | 'road' | 'ice' | 'mud'; pts: [number, number][]; width: number }
-  | { kind: 'lake' | 'icelake' | 'field' | 'floor'; x: number; y: number; w: number; h: number };
+  | { kind: 'river' | 'road' | 'ice' | 'mud' | 'trench'; pts: [number, number][]; width: number }
+  | { kind: 'lake' | 'icelake' | 'field' | 'floor' | 'foxhole'; x: number; y: number; w: number; h: number };
 export interface MissionDef {
   id: string; name: string; biome: Biome; seed: number; w: number; h: number;
   squad: number; start: [number, number];
