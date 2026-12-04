@@ -6,7 +6,7 @@ import { RANKS } from '../../src/game/data/ranks.ts';
 import { PRIMARIES, SPECIALS, WEAPONS } from '../../src/game/data/weapons.ts';
 import { readFileSync } from 'node:fs';
 import { CROSS_TIERS, crossTier, graveFrame, graveSlots } from '../../src/game/graves.ts';
-import { bridgeRunsEast, footPass, pitAt, waterDepth } from '../../src/game/sim/map.ts';
+import { bridgeRunsEast, buildMap, footPass, holeDistance, pitAt, T, waterDepth } from '../../src/game/sim/map.ts';
 import { TILE } from '../../src/game/sim/nav.ts';
 import { validateAll, validateMission } from '../../src/game/sim/validate.ts';
 import { corpseStage, World, type Unit } from '../../src/game/sim/world.ts';
@@ -288,6 +288,15 @@ describe('holes', () => {
     const fw = width(f, 8 * 32);
     expect(fw[0]).toBeLessThanOrEqual(31);
     expect(fw[1]).toBeGreaterThan(8);
+  });
+  it('no designed foxhole or trench lies on a road (blasts may still dig there)', () => {
+    for (const d of MISSIONS) {
+      const m = buildMap(d);
+      for (const h of m.holes) for (let ty = 0; ty < m.h; ty++) for (let tx = 0; tx < m.w; tx++) {
+        if (m.terrain[ty * m.w + tx] !== T.ROAD) continue;
+        for (let y = ty * 32 + 2; y < ty * 32 + 32; y += 4) for (let x = tx * 32 + 2; x < tx * 32 + 32; x += 4) expect(holeDistance(h, x, y) >= h.step, `${d.id} road tile ${tx},${ty}`).toBe(true);
+      }
+    }
   });
   it('a trench has a firing step and a bottom', () => {
     const w = holes(), u = w.players()[0]!;
