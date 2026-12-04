@@ -481,7 +481,7 @@ export class MissionScene extends Phaser.Scene {
         break;
       }
       case 'propHit': this.snd('propHit', e.x, e.y); if (e.s === 'metal') this.bit('spark', e.x, e.y - 8, { vx: (Math.random() - 0.5) * 90, vz: 40, g: 200, z: 4, life: 0.3 }); else if (Math.random() < 0.5) this.debris(e.s!, e.x, e.y - 4, 0.5); break;
-      case 'crater': this.stamp(e.n === 2 ? 'pit2' : 'pit1', e.x, e.y, 1); this.hud.mapDirty(); break;
+      case 'crater': this.stamp(e.n === 2 ? 'pit2' : 'pit1', e.x, e.y, 1); this.hud.mapDirty(); break; // the sprites match the hole sizes in World.crater
       case 'propDown': {
         const p = w.map.props[e.id!]!, o = this.props[p.id];
         this.snd('crash', e.x, e.y);

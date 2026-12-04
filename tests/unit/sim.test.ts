@@ -6,7 +6,7 @@ import { RANKS } from '../../src/game/data/ranks.ts';
 import { PRIMARIES, SPECIALS, WEAPONS } from '../../src/game/data/weapons.ts';
 import { readFileSync } from 'node:fs';
 import { CROSS_TIERS, crossTier, graveFrame, graveSlots } from '../../src/game/graves.ts';
-import { bridgeRunsEast, footPass, pitDepth, waterDepth } from '../../src/game/sim/map.ts';
+import { bridgeRunsEast, footPass, pitAt, waterDepth } from '../../src/game/sim/map.ts';
 import { TILE } from '../../src/game/sim/nav.ts';
 import { validateAll, validateMission } from '../../src/game/sim/validate.ts';
 import { corpseStage, World, type Unit } from '../../src/game/sim/world.ts';
@@ -279,8 +279,16 @@ describe('enemies', () => {
 });
 
 describe('holes', () => {
-  const holes = (o: Partial<MissionDef> = {}): World => world({ areas: [{ kind: 'trench', pts: [[10, 2], [10, 14]], width: 3 }], ...o }, undefined, 'smg', 1);
-  const at = (w: World, depth: number): [number, number] => { for (let x = 0; x < 24; x++) if (pitDepth(w.map, x, 8) === depth) return [px(x), px(8)]; throw new Error('no hole'); };
+  const holes = (o: Partial<MissionDef> = {}): World => world({ areas: [{ kind: 'trench', pts: [[10, 2], [10, 14]], width: 1 }], ...o }, undefined, 'smg', 1);
+  const at = (w: World, depth: number): [number, number] => { for (let x = 260; x < 380; x++) if (pitAt(w.map, x, px(8)) === depth) return [x + 2, px(8)]; throw new Error('no hole'); };
+  it('holes are small real shapes: a trench about a tile wide, a foxhole for two', () => {
+    const t = holes(), f = world({ areas: [{ kind: 'foxhole', x: 10, y: 7, w: 2, h: 2 }] });
+    const width = (w: World, y: number): number[] => [1, 2].map((k) => Array.from({ length: 200 }, (_, i) => pitAt(w.map, 230 + i, y)).filter((v) => v >= k).length);
+    expect(width(t, px(8)).map((v) => Math.abs(v - 0.5)).map(Math.round)).toEqual([27, 11]); // 28 and 12 px measured on whole pixels
+    const fw = width(f, 8 * 32);
+    expect(fw[0]).toBeLessThanOrEqual(31);
+    expect(fw[1]).toBeGreaterThan(8);
+  });
   it('a trench has a firing step and a bottom', () => {
     const w = holes(), u = w.players()[0]!;
     [u.x, u.y] = at(w, 1); expect([w.cover(u), w.canUse(u, 'smg')]).toEqual([1, true]);
@@ -308,11 +316,11 @@ describe('holes', () => {
   it('rockets dig holes, fuel tanks dig deep ones, water and concrete stay flat', () => {
     const w = world({ areas: [{ kind: 'floor', x: 18, y: 2, w: 4, h: 4 }, { kind: 'lake', x: 2, y: 2, w: 4, h: 4 }] });
     w.explode(px(12), px(10), 58, 150, 0);
-    expect(pitDepth(w.map, 12, 10)).toBe(1);
-    w.explode(px(14), px(12), 92, 160, 0);
-    expect([pitDepth(w.map, 14, 12), pitDepth(w.map, 15, 12)]).toEqual([2, 1]);
+    expect([pitAt(w.map, px(12), px(10)), pitAt(w.map, px(12) + 14, px(10))]).toEqual([1, 0]);
+    w.explode(px(14), px(12) + 40, 92, 160, 0);
+    expect([pitAt(w.map, px(14), px(12) + 40), pitAt(w.map, px(14) + 14, px(12) + 40), pitAt(w.map, px(14) + 24, px(12) + 40)]).toEqual([2, 1, 0]);
     w.explode(px(19), px(3), 58, 150, 0); w.explode(px(4), px(4), 58, 150, 0); w.explode(px(8), px(12), 54, 100, 0);
-    expect([pitDepth(w.map, 19, 3), pitDepth(w.map, 4, 4), pitDepth(w.map, 8, 12)]).toEqual([0, 0, 0]);
+    expect([pitAt(w.map, px(19), px(3)), pitAt(w.map, px(4), px(4)), pitAt(w.map, px(8), px(12))]).toEqual([0, 0, 0]);
   });
   it('an enemy at the bottom climbs to the firing step to fight', () => {
     const w = holes(), e = w.addUnit('infantry', 1, ...at(w, 2)), u = w.players()[0]!;

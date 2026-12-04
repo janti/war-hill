@@ -4,7 +4,7 @@ import { rankBonus } from '../data/ranks.ts';
 import { PLAYER_HP, PLAYER_SPEED, UNITS, type UnitDef } from '../data/units.ts';
 import { SPECIALS, WEAPONS, type Weapon } from '../data/weapons.ts';
 import { thinkEnemy, thinkFriend } from './ai.ts';
-import { buildMap, footPass, pitDepth, PIT_SPEED, swimPass, T, waterDepth, waterPass, WATER_SPEED, type GameMap, type Prop } from './map.ts';
+import { addHole, buildMap, footPass, pitAt, pitDepth, PIT_SPEED, swimPass, T, waterDepth, waterPass, WATER_SPEED, type GameMap, type Prop } from './map.ts';
 import { findPath, findTiles, TILE, type Pass, type Pt } from './nav.ts';
 import { evalObjective, newObjective, type ObjectiveState } from './objectives.ts';
 import { Rng } from './rng.ts';
@@ -147,19 +147,19 @@ export class World {
   /** Bonuses of a soldier, or of the driver when a vehicle shoots. The enemy has none. */
   skill(u: Unit): ReturnType<typeof rankBonus> { return rankBonus(u.soldierId ? u.rank : this.unit(u.crew[0] ?? 0)?.rank ?? 0); }
   /** Depth of the hole a person stands in: 0 none, 1 firing step, 2 bottom. Vehicles and tower guards are never in one. */
-  cover(u: Unit): 0 | 1 | 2 { return u.def.veh || u.tower >= 0 ? 0 : pitDepth(this.map, Math.floor(u.x / TILE), Math.floor(u.y / TILE)); }
+  cover(u: Unit): 0 | 1 | 2 { return u.def.veh || u.tower >= 0 ? 0 : pitAt(this.map, u.x, u.y); }
   /** Swimming stops every weapon; from the bottom of a hole only a hand grenade can be lobbed out. */
   canUse(u: Unit, kind: string): boolean { return this.depth(u) < 2 && (this.cover(u) < 2 || kind === 'grenade'); }
   /** Big blasts dig holes, but not in water, under buildings or on concrete. */
   craters = 0;
   private crater(x: number, y: number, deep: boolean): void {
-    const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), soft = (a: number, b: number): boolean => { if (a < 0 || b < 0 || a >= this.map.w || b >= this.map.h || this.map.at[b * this.map.w + a]! >= 0) return false; const t = this.map.terrain[b * this.map.w + a]!; return t === T.GROUND || t === T.ALT || t === T.FIELD || t === T.ROAD || t === T.PIT; };
+    const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), soft = (a: number, b: number): boolean => { if (a < 0 || b < 0 || a >= this.map.w || b >= this.map.h || this.map.at[b * this.map.w + a]! >= 0) return false; const t = this.map.terrain[b * this.map.w + a]!; return t === T.GROUND || t === T.ALT || t === T.FIELD || t === T.ROAD; };
     if (this.craters >= 40 || !soft(tx, ty)) return;
     this.craters++;
-    this.map.terrain[ty * this.map.w + tx] = deep ? T.PIT_DEEP : T.PIT;
-    if (deep) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (soft(tx + a, ty + b) && this.map.terrain[(ty + b) * this.map.w + tx + a] !== T.PIT_DEEP) this.map.terrain[(ty + b) * this.map.w + tx + a] = T.PIT;
+    // A rocket leaves a shallow bowl to crouch in; a fuel tank or depot a real hole with a bottom.
+    addHole(this.map, { line: false, ax: x, ay: y, bx: x, by: y, step: deep ? 20 : 12, deep: deep ? 9 : 0 });
     this.navVersion++;
-    this.emit({ t: 'crater', x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, n: deep ? 2 : 1 });
+    this.emit({ t: 'crater', x, y, n: deep ? 2 : 1 });
   }
   los(x0: number, y0: number, x1: number, y1: number, smoke = true): boolean {
     const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 8);
@@ -462,7 +462,7 @@ export class World {
       if (!u.alive || u.inside || u.tower >= 0) continue;
       const d = Math.max(0, Math.hypot(u.x - x, u.y - y) - u.def.r);
       // In a hole the blast passes overhead, unless the grenade lands in the hole: then there is no way out.
-      const pit = this.cover(u), inside = pit > 0 && pitDepth(this.map, Math.floor(x / TILE), Math.floor(y / TILE)) > 0 && Math.hypot(u.x - x, u.y - y) < 26, shelter = inside ? 1.5 : pit === 2 ? 0.45 : pit === 1 ? 0.7 : 1;
+      const pit = this.cover(u), inside = pit > 0 && pitAt(this.map, x, y) > 0 && Math.hypot(u.x - x, u.y - y) < 26, shelter = inside ? 1.5 : pit === 2 ? 0.45 : pit === 1 ? 0.7 : 1;
       if (d < r) this.damage(u, dmg * (1 - (0.7 * d) / r) * (u.team === 0 ? 0.55 : 1) * shelter, pierce, src, Math.atan2(u.y - y, u.x - x));
       else if (d < r * 2.6 && u.ai && u.team === 1 && !u.def.veh && !u.def.fixed && u.alive) {
         if (this.rng.chance(0.4)) { u.ai.state = 'RETREAT'; u.ai.t = this.rng.range(0.8, 1.8); u.ai.seen = [x, y]; this.flee(u, x, y); }

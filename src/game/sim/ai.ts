@@ -1,5 +1,5 @@
 import { rankBonus } from '../data/ranks.ts';
-import { pitDepth } from './map.ts';
+import { pitAt } from './map.ts';
 import { TILE } from './nav.ts';
 import { WEAPONS } from '../data/weapons.ts';
 import { STEP, type Unit, type World } from './world.ts';
@@ -110,9 +110,8 @@ function decide(w: World, u: Unit, t: Unit | null): void {
 /** Best of a few random steps: near low cover if there is any, otherwise just somewhere else. */
 /** Nearest firing step within three tiles. */
 function step(w: World, u: Unit): [number, number] | null {
-  const tx = Math.floor(u.x / TILE), ty = Math.floor(u.y / TILE);
-  let best: [number, number] | null = null, bd = 9;
-  for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (pitDepth(w.map, tx + a, ty + b) === 1 && Math.hypot(a, b) < bd) { bd = Math.hypot(a, b); best = [(tx + a + 0.5) * TILE, (ty + b + 0.5) * TILE]; }
+  let best: [number, number] | null = null, bd = 3 * TILE;
+  for (let b = -12; b <= 12; b++) for (let a = -12; a <= 12; a++) { const x = u.x + a * 8, y = u.y + b * 8, d = Math.hypot(a, b) * 8; if (d < bd && pitAt(w.map, x, y) === 1) { bd = d; best = [x, y]; } }
   return best;
 }
 function coverSpot(w: World, u: Unit, t: Unit): [number, number] {
@@ -120,7 +119,7 @@ function coverSpot(w: World, u: Unit, t: Unit): [number, number] {
   for (let i = 0; i < 6; i++) {
     const a = w.rng.range(0, 6.283), r = w.rng.range(30, 75), p = w.freeSpot(u.x + Math.cos(a) * r, u.y + Math.sin(a) * r);
     const k = Math.atan2(t.y - p[1], t.x - p[0]), c = w.propAt(p[0] + Math.cos(k) * 30, p[1] + Math.sin(k) * 30);
-    const hole = pitDepth(w.map, Math.floor(p[0] / TILE), Math.floor(p[1] / TILE)), s = (c?.def.shot === 1 ? 60 : 0) + (hole === 1 ? 80 : hole === 2 ? -30 : 0) - Math.abs(Math.hypot(t.x - p[0], t.y - p[1]) - 150) * 0.3 + w.rng.range(0, 20);
+    const hole = pitAt(w.map, p[0], p[1]), s = (c?.def.shot === 1 ? 60 : 0) + (hole === 1 ? 80 : hole === 2 ? -30 : 0) - Math.abs(Math.hypot(t.x - p[0], t.y - p[1]) - 150) * 0.3 + w.rng.range(0, 20);
     if (s > score) { score = s; best = p; }
   }
   return best;

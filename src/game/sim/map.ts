@@ -4,13 +4,36 @@ import { findTiles, TILE, type Pass } from './nav.ts';
 import { smooth } from './noise.ts';
 import { Rng } from './rng.ts';
 
-export const T = { GROUND: 0, ALT: 1, ROAD: 2, WATER: 3, SHALLOW: 4, FLOOR: 5, FIELD: 6, ICE: 7, PIT: 8, PIT_DEEP: 9 } as const;
+export const T = { GROUND: 0, ALT: 1, ROAD: 2, WATER: 3, SHALLOW: 4, FLOOR: 5, FIELD: 6, ICE: 7 } as const;
 
-/** Holes in the ground: 0 none, 1 firing step (shoot over the edge), 2 bottom (nobody can shoot out or in). */
-export function pitDepth(m: GameMap, tx: number, ty: number): 0 | 1 | 2 {
-  if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return 0;
-  const t = m.terrain[ty * m.w + tx]!;
-  return t === T.PIT_DEEP ? 2 : t === T.PIT ? 1 : 0;
+/**
+ * A hole is a real shape, not a set of tiles: a round foxhole or crater, or a trench along a segment, in pixels.
+ * Closer than `deep` to its centre line is the bottom, closer than `step` the firing step.
+ */
+export interface Hole { line: boolean; ax: number; ay: number; bx: number; by: number; step: number; deep: number }
+export const holeDistance = (h: Hole, x: number, y: number): number => {
+  if (!h.line) return Math.hypot(x - h.ax, y - h.ay);
+  const dx = h.bx - h.ax, dy = h.by - h.ay, k = Math.max(0, Math.min(1, ((x - h.ax) * dx + (y - h.ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - h.ax - dx * k, y - h.ay - dy * k);
+};
+/** 0 none, 1 firing step (shoot over the edge), 2 bottom (nobody can shoot out or in), at a point. */
+export function pitAt(m: GameMap, x: number, y: number): 0 | 1 | 2 {
+  const ids = m.holeTiles.get(Math.floor(y / 32) * m.w + Math.floor(x / 32));
+  let best: 0 | 1 | 2 = 0;
+  for (const i of ids ?? []) { const h = m.holes[i]!, d = holeDistance(h, x, y); if (d < h.deep) return 2; if (d < h.step) best = 1; }
+  return best;
+}
+/** Tile summary for path costs and vehicles: the deepest part a body standing on the tile would touch. */
+export function pitDepth(m: GameMap, tx: number, ty: number): 0 | 1 | 2 { return tx < 0 || ty < 0 || tx >= m.w || ty >= m.h ? 0 : (m.pit[ty * m.w + tx]! as 0 | 1 | 2); }
+export function addHole(m: GameMap, h: Hole): void {
+  const id = m.holes.push(h) - 1, pad = h.step + 2;
+  const x0 = Math.floor((Math.min(h.ax, h.bx) - pad) / 32), x1 = Math.floor((Math.max(h.ax, h.bx) + pad) / 32), y0 = Math.floor((Math.min(h.ay, h.by) - pad) / 32), y1 = Math.floor((Math.max(h.ay, h.by) + pad) / 32);
+  for (let ty = Math.max(0, y0); ty <= Math.min(m.h - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(m.w - 1, x1); tx++) {
+    const i = ty * m.w + tx, list = m.holeTiles.get(i) ?? [], d = holeDistance(h, (tx + 0.5) * 32, (ty + 0.5) * 32);
+    list.push(id); m.holeTiles.set(i, list);
+    const depth = h.deep && d < h.deep + 12 ? 2 : d < h.step + 8 ? 1 : 0;
+    if (depth > m.pit[i]!) m.pit[i] = depth;
+  }
 }
 export const PIT_SPEED = [1, 0.75, 0.6] as const;
 
@@ -18,7 +41,7 @@ export interface Prop {
   id: number; def: PropDef; tx: number; ty: number; /** centre, pixels */ x: number; y: number;
   hp: number; alive: boolean; tag: string; scatter: boolean; spawnT: number; spawns: number; guard: number;
 }
-export interface GameMap { w: number; h: number; biome: Biome; terrain: Uint8Array; at: Int16Array; props: Prop[] }
+export interface GameMap { w: number; h: number; biome: Biome; terrain: Uint8Array; at: Int16Array; props: Prop[]; holes: Hole[]; holeTiles: Map<number, number[]>; pit: Uint8Array }
 
 /** [prop, weight] per biome. */
 export const SCATTER: Record<Biome, readonly (readonly [string, number])[]> = {
@@ -66,7 +89,7 @@ export const waterPass = (m: GameMap, tx: number, ty: number): boolean => tx >= 
 
 export function buildMap(d: MissionDef): GameMap {
   const { w, h } = d, rng = new Rng(d.seed);
-  const m: GameMap = { w, h, biome: d.biome, terrain: new Uint8Array(w * h), at: new Int16Array(w * h).fill(-1), props: [] };
+  const m: GameMap = { w, h, biome: d.biome, terrain: new Uint8Array(w * h), at: new Int16Array(w * h).fill(-1), props: [], holes: [], holeTiles: new Map(), pit: new Uint8Array(w * h) };
   const put = (x: number, y: number, t: number): void => { if (x >= 0 && y >= 0 && x < w && y < h) m.terrain[y * w + x] = t; };
   for (let i = 0; i < 14; i++) {
     const cx = rng.int(0, w - 1), cy = rng.int(0, h - 1), r = rng.range(1.5, 4);
@@ -85,16 +108,21 @@ export function buildMap(d: MissionDef): GameMap {
   const water = (a: MissionDef['areas'][number]): number => (a.kind === 'river' || a.kind === 'lake' ? 1 : 0);
   for (const a of [...d.areas].sort((p, q) => water(p) - water(q))) {
     if ('pts' in a) {
-      const t = { river: T.WATER, road: T.ROAD, ice: T.ICE, mud: T.SHALLOW, trench: T.PIT }[a.kind];
+      const t = { river: T.WATER, road: T.ROAD, ice: T.ICE, mud: T.SHALLOW, trench: T.GROUND }[a.kind];
       if (a.kind === 'river') line(a.pts, a.width + 1.5, T.SHALLOW);
-      if (a.kind === 'trench') { line(a.pts, a.width + 0.9, T.PIT); line(a.pts, Math.max(1.3, a.width - 1.6), T.PIT_DEEP); continue; } // widened: the sampled centres rarely sit on tile centres
+      // A trench: about 28 px wide, a narrow bottom with a firing step along both sides.
+      if (a.kind === 'trench') { for (let i = 1; i < a.pts.length; i++) addHole(m, { line: true, ax: a.pts[i - 1]![0] * 32, ay: a.pts[i - 1]![1] * 32, bx: a.pts[i]![0] * 32, by: a.pts[i]![1] * 32, step: 14, deep: 6 }); continue; }
       line(a.pts, a.width, t);
+    } else if (a.kind === 'foxhole') {
+      // A round hole for one or two men.
+      const x = (a.x + a.w / 2) * 32, y = (a.y + a.h / 2) * 32;
+      addHole(m, { line: false, ax: x, ay: y, bx: x, by: y, step: 15, deep: 7 });
     } else for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) {
       if (a.kind === 'field') put(x, y, T.FIELD);
       else if (a.kind === 'floor') put(x, y, T.FLOOR);
       else {
         const e = Math.hypot((x + 0.5 - a.x - a.w / 2) / (a.w / 2), (y + 0.5 - a.y - a.h / 2) / (a.h / 2));
-        if (a.kind === 'foxhole') { if (e <= 1) put(x, y, e < 0.5 ? T.PIT_DEEP : T.PIT); } else if (e <= 1) put(x, y, a.kind === 'icelake' ? T.ICE : e > 0.75 ? T.SHALLOW : T.WATER);
+        if (e <= 1) put(x, y, a.kind === 'icelake' ? T.ICE : e > 0.75 ? T.SHALLOW : T.WATER);
       }
     }
   }
@@ -139,7 +167,7 @@ export function buildMap(d: MissionDef): GameMap {
     const edge = rng.chance(0.35);
     const x = edge && rng.chance(0.5) ? rng.pick([0, 1, w - 2, w - 1]) : rng.int(0, w - 1), y = edge ? rng.pick([0, 1, h - 2, h - 1]) : rng.int(0, h - 1);
     const t = m.terrain[y * w + x]!;
-    if ((t !== T.GROUND && t !== T.ALT) || keep.some(([kx, ky, r]) => Math.hypot(kx - x, ky - y) < r)) continue;
+    if ((t !== T.GROUND && t !== T.ALT) || m.pit[y * w + x] || keep.some(([kx, ky, r]) => Math.hypot(kx - x, ky - y) < r)) continue;
     // Nature grows in groves and along the water, with clearings in between.
     const lush = wild && d.biome !== 'desert' && (wetAt(x + 2, y) || wetAt(x - 2, y) || wetAt(x, y + 2) || wetAt(x, y - 2));
     if (wild && rng.next() > smooth(x / 4.5 + d.seed, y / 4.5) * 2 - 0.45 + (lush ? 0.35 : 0)) continue;
