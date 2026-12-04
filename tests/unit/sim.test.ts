@@ -64,6 +64,25 @@ describe('graves', () => {
 });
 
 describe('movement', () => {
+  it('walks in formation: side by side, wedge, diamond', () => {
+    for (const n of [2, 3, 4, 5]) {
+      const w = world({}, undefined, 'smg', n), ids = w.players().map((u) => u.id);
+      w.orderMove(ids, px(18), px(8));
+      run(w, 9);
+      const p = w.players(), side = p.map((u) => u.y - px(8)), ahead = p.map((u) => u.x - px(18));
+      for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) expect(Math.hypot(p[i]!.x - p[j]!.x, p[i]!.y - p[j]!.y), `${n} soldiers`).toBeGreaterThan(14);
+      if (n === 2) { expect(Math.abs(side[0]! - side[1]!)).toBeGreaterThan(14); expect(Math.abs(ahead[0]! - ahead[1]!)).toBeLessThan(6); }
+      else expect(Math.max(...side) - Math.min(...side), `${n} wide`).toBeGreaterThan(26);
+    }
+  });
+  it('falls into a column to cross a one-tile bridge and keeps the slots while the button is held', () => {
+    const w = world({ areas: [{ kind: 'river', pts: [[12, 0], [12, 16]], width: 4 }], props: [{ type: 'bridge', x: 8, y: 8, n: 9 }] }, undefined, 'smg', 4), ids = w.players().map((u) => u.id);
+    w.players().forEach((u) => { u.y = px(8); });
+    let wet = false;
+    for (let i = 0; i < 60 * 14; i++) { if (i % 12 === 0) w.orderMove(ids, px(20), px(8)); w.step(); wet ||= w.players().some((u) => w.depth(u) > 0); }
+    expect(wet).toBe(false);
+    for (const u of w.players()) expect(Math.hypot(u.x - px(20), u.y - px(8))).toBeLessThan(60);
+  });
   it('walks around a wall and the whole squad arrives', () => {
     const w = world({ props: [{ type: 'bunker', x: 10, y: 2, n: 5, dx: 0, dy: 2 }] }, undefined, 'smg', 5);
     w.orderMove(w.players().map((u) => u.id), px(18), px(8));

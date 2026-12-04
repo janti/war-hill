@@ -156,17 +156,70 @@ export class World {
   }
 
   // --- player commands --------------------------------------------------------
+  /** Slots of the last order, so a held mouse button never reshuffles the squad. */
+  private slots = { key: '', at: -9, of: new Map<number, number>() };
   orderMove(ids: number[], x: number, y: number): void {
     const bodies = [...new Set(ids.map((id) => this.unit(id)).filter((u): u is Unit => !!u?.alive).map((u) => this.body(u)))];
-    const W = this.map.w * TILE, H = this.map.h * TILE;
-    bodies.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
-    bodies.forEach((u, i) => {
-      const a = i * 2.2 + Math.atan2(y - u.y, x - u.x), d = i ? (u.def.veh ? 38 : 17 + (i > 2 ? 6 : 0)) : 0;
+    const W = this.map.w * TILE, H = this.map.h * TILE, clampX = (v: number): number => Math.max(8, Math.min(W - 8, v)), clampY = (v: number): number => Math.max(8, Math.min(H - 8, v));
+    const walkers = bodies.filter((u) => !u.def.veh && u.def.speed > 0), rest = bodies.filter((u) => !walkers.includes(u));
+    if (walkers.length > 1) this.formation(walkers, clampX(x), clampY(y));
+    else for (const u of walkers) this.go(u, clampX(x), clampY(y));
+    rest.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+    rest.forEach((u, i) => {
+      const a = i * 2.2 + Math.atan2(y - u.y, x - u.x), d = i ? 38 : 0;
       let gx = Math.max(8, Math.min(W - 8, x + Math.cos(a) * d)), gy = Math.max(8, Math.min(H - 8, y + Math.sin(a) * d));
       if (!this.passFor(u)(Math.floor(gx / TILE), Math.floor(gy / TILE))) { gx = Math.max(8, Math.min(W - 8, x)); gy = Math.max(8, Math.min(H - 8, y)); }
       this.go(u, gx, gy);
     });
     if (bodies.length) this.emit({ t: 'order', x, y, id: bodies[0]!.id });
+  }
+  /**
+   * Two side by side, three in a wedge, four in a diamond, five in a wide wedge, turned to the direction of travel.
+   * Whoever cannot reach a slot cheaply (bridge, gap between houses, wood) falls in behind the leader instead.
+   */
+  private formation(squad: Unit[], x: number, y: number): void {
+    const n = squad.length, cx = squad.reduce((s, u) => s + u.x, 0) / n, cy = squad.reduce((s, u) => s + u.y, 0) / n;
+    const a = Math.hypot(x - cx, y - cy) > 24 ? Math.atan2(y - cy, x - cx) : (squad[0]!.dir || 0), fx = Math.cos(a), fy = Math.sin(a);
+    // [forward, right] in pixels; 18 px between soldiers is about a metre of air.
+    const shape: [number, number][] = n === 2 ? [[0, -9], [0, 9]] : n === 3 ? [[0, 0], [-16, -16], [-16, 16]] : n === 4 ? [[0, 0], [-15, -17], [-15, 17], [-31, 0]] : [[0, 0], [-15, -17], [-15, 17], [-30, -34], [-30, 34]];
+    const at = shape.map(([f, r]): [number, number] => [x + fx * f - fy * r, y + fy * f + fx * r]);
+    const key = squad.map((u) => u.id).sort().join(','), keep = key === this.slots.key && this.time - this.slots.at < 0.6;
+    let order: number[];
+    if (keep) order = squad.map((u) => this.slots.of.get(u.id)!);
+    else {
+      // Cheapest assignment by brute force: at most 120 orders for five soldiers, and paths never cross.
+      let best = Infinity;
+      order = squad.map((_, i) => i);
+      const perm = (p: number[], left: number[]): void => {
+        if (!left.length) { const c = p.reduce((s, k, i) => s + Math.hypot(squad[i]!.x - at[k]![0], squad[i]!.y - at[k]![1]) ** 2, 0); if (c < best) { best = c; order = p.slice(); } return; }
+        for (const k of left) perm([...p, k], left.filter((q) => q !== k));
+      };
+      perm([], shape.map((_, i) => i));
+    }
+    this.slots = { key, at: this.time, of: new Map(squad.map((u, i) => [u.id, order[i]!])) };
+    const lead = squad[order.indexOf(0)] ?? squad[0]!, pass = this.passFor(lead);
+    this.go(lead, at[0]![0], at[0]![1]) || this.go(lead, x, y);
+    const leadLen = this.pathLength(lead), trail = lead.path.length ? lead.path : [[x, y] as Pt];
+    squad.forEach((u, i) => {
+      const k = order[i]!;
+      if (u === lead) return;
+      const [sx, sy] = at[k]!, open = pass(Math.floor(sx / TILE), Math.floor(sy / TILE)) && this.go(u, sx, sy);
+      if (open && this.pathLength(u) <= leadLen + 70) return;
+      // Column: a place on the leader's own track, one body length further back per slot.
+      const p = this.behind(trail, lead.x, lead.y, 17 * k);
+      this.go(u, p[0], p[1]);
+    });
+  }
+  private pathLength(u: Unit): number { let d = 0, px = u.x, py = u.y; for (const [x, y] of u.path) { d += Math.hypot(x - px, y - py); px = x; py = y; } return d; }
+  /** The point that lies the given distance back along a path, measured from its end. */
+  private behind(path: Pt[], sx: number, sy: number, back: number): Pt {
+    const pts: Pt[] = [[sx, sy], ...path];
+    for (let i = pts.length - 1; i > 0; i--) {
+      const [ax, ay] = pts[i - 1]!, [bx, by] = pts[i]!, len = Math.hypot(bx - ax, by - ay);
+      if (back <= len) return [bx + ((ax - bx) * back) / (len || 1), by + ((ay - by) * back) / (len || 1)];
+      back -= len;
+    }
+    return pts[0]!;
   }
   go(u: Unit, x: number, y: number): boolean {
     if (u.def.speed <= 0 || u.def.fixed) return false;
